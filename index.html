@@ -1,0 +1,1826 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audit Compliance — Demo Prototype</title>
+<style>
+:root{
+  --bg:#F4F6FB; --panel:#FFFFFF; --ink:#0B1220; --body:#3A465C; --muted:#7A879C;
+  --line:#E3E8F1; --line2:#EFF3F9; --blue:#0B5CFF; --blue600:#0346C9; --blueSoft:#EAF0FF;
+  --navy:#070E1D; --green:#0E9F6E; --greenSoft:#E7F7F1; --amber:#B54708; --amberSoft:#FFF4E6;
+  --red:#D92D20; --redSoft:#FEECEB; --violet:#6941C6; --cyan:#0E7490;
+  --radius:14px; --shadow:0 1px 2px rgba(16,24,40,.04),0 10px 30px rgba(16,24,40,.045);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--body);font-family:"Inter","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  font-size:14px;line-height:1.55;
+  background:radial-gradient(900px 420px at 100% 0%,rgba(11,92,255,.07),transparent 60%),var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--blue);text-decoration:none}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer}
+h1,h2,h3,h4{margin:0;color:var(--ink);letter-spacing:-.02em}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+
+/* shell */
+.app{display:flex;min-height:100vh}
+.sidebar{
+  width:244px;position:fixed;inset:0 auto 0 0;z-index:40;display:flex;flex-direction:column;
+  color:#AEBBd2;background:
+    radial-gradient(600px 220px at 20% -10%,rgba(37,99,235,.38),transparent 60%),
+    radial-gradient(420px 260px at 110% 110%,rgba(105,65,198,.22),transparent 60%),
+    linear-gradient(180deg,#070E1D,#0A1428 60%,#08101F);
+  border-right:1px solid rgba(255,255,255,.06);
+}
+.sidebar::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;
+  background-image:radial-gradient(rgba(255,255,255,.8) 1px,transparent 1px);
+  background-size:26px 26px;
+  mask-image:linear-gradient(180deg,#000,transparent 60%);
+}
+.brand{position:relative;display:flex;align-items:center;gap:11px;padding:24px 20px 18px}
+.logo{
+  width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:0 0 auto;
+  background:linear-gradient(145deg,#2C7BFF,#0B4FE0);box-shadow:0 6px 18px rgba(11,92,255,.4);
+}
+.brand-text{display:flex;flex-direction:column;line-height:1.15}
+.brand-text strong{color:#fff;font-size:20px;letter-spacing:-.04em;font-weight:750}
+.brand-text span{color:#7F90AC;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:600}
+.nav-label{position:relative;padding:14px 24px 8px;font-size:10px;letter-spacing:.12em;color:#65758F;font-weight:700}
+.nav{position:relative;display:flex;flex-direction:column;gap:3px;padding:0 12px}
+.nav-item{
+  display:flex;align-items:center;gap:11px;height:42px;padding:0 12px;border-radius:9px;
+  color:#A9B7CE;font-size:13.5px;font-weight:600;transition:.16s;border:1px solid transparent;
+}
+.nav-item svg{width:18px;height:18px;opacity:.8}
+.nav-item:hover{background:rgba(255,255,255,.05);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.09);color:#fff;border-color:rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.nav-item.active svg{opacity:1;color:#7FB0FF}
+.nav-badge{margin-left:auto;min-width:22px;height:20px;padding:0 6px;border-radius:99px;display:grid;place-items:center;background:#173B7A;color:#BBD4FF;font-size:10.5px;font-weight:700}
+.sidebar-foot{position:relative;margin-top:auto;padding:14px 14px 16px;display:flex;flex-direction:column;gap:10px}
+.sync-card{
+  display:flex;align-items:center;gap:9px;padding:11px 12px;border-radius:11px;
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);
+}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#28D17C;box-shadow:0 0 0 3px rgba(40,209,124,.14);flex:0 0 auto}
+.sync-card div:nth-child(2){display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.sync-card strong{color:#DCE6F7;font-size:11.5px;font-weight:650}
+.sync-card span{color:#72839D;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync-card button{margin-left:auto;width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#9DB0CC;display:grid;place-items:center}
+.sync-card button:hover{background:rgba(255,255,255,.1);color:#fff}
+.user-mini{display:flex;align-items:center;gap:10px;padding:5px 6px}
+.user-mini div:nth-child(2){display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.user-mini strong{color:#E6EDF9;font-size:12px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-mini span{color:#72839D;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.main{flex:1;min-width:0;margin-left:244px}
+.topbar{
+  position:sticky;top:0;z-index:30;height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:0 30px;background:rgba(255,255,255,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);
+}
+.crumb{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--muted);min-width:0}
+.crumb strong{color:var(--ink);font-weight:650}
+.crumb .sep{color:#C3CCDA}
+.top-actions{display:flex;align-items:center;gap:8px}
+.proto{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:6px;background:#FFF4E6;color:#B54708;font-size:9.5px;font-weight:800;letter-spacing:.08em;border:1px solid #FEDFAB}
+.view-as{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-weight:600}
+.select{
+  height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);
+  padding:0 28px 0 10px;font-size:12px;font-weight:600;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237A879C' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 9px center;cursor:pointer;
+}
+.select:focus{outline:2px solid #BFD3FF;outline-offset:1px}
+.sync-pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:99px;background:#F4F8F6;border:1px solid #DDEDE5;color:#0E7A57;font-size:11px;font-weight:650}
+.sync-pill i{width:6px;height:6px;border-radius:50%;background:#12B76A;box-shadow:0 0 0 3px rgba(18,183,106,.12)}
+.icon-btn{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:#fff;color:#57657C;display:grid;place-items:center}
+.icon-btn:hover{background:#F7F9FD;color:var(--blue)}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#2C7BFF,#0B4FE0);color:#fff;font-size:11px;font-weight:750;letter-spacing:.02em;flex:0 0 auto}
+.avatar.sm{width:26px;height:26px;font-size:9.5px}
+.avatar.lg{width:40px;height:40px;font-size:13px}
+.avatar.top{box-shadow:0 0 0 2px #fff,0 0 0 3px #DCE6FF}
+
+.content{max-width:1440px;margin:0 auto;padding:28px 30px 70px}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:20px}
+.page-head h1{font-size:25px;font-weight:720;line-height:1.2}
+.page-head p{color:var(--muted);font-size:13px;margin-top:4px;max-width:70ch}
+.head-actions{display:flex;gap:8px;flex:0 0 auto}
+
+/* buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 13px;border-radius:9px;
+  border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12.5px;font-weight:650;transition:.15s;white-space:nowrap;
+}
+.btn svg{width:15px;height:15px}
+.btn:hover{background:#F7F9FD;border-color:#D5DDEA}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(11,92,255,.22)}
+.btn.primary:hover{background:var(--blue600);border-color:var(--blue600)}
+.btn.ghost{background:transparent;border-color:transparent;color:#51607A}
+.btn.ghost:hover{background:#EEF3FB}
+.btn.green{background:var(--green);border-color:var(--green);color:#fff}
+.btn.red{background:#fff;border-color:#F3C6C2;color:var(--red)}
+.btn.red:hover{background:var(--redSoft)}
+.btn.sm{height:30px;padding:0 10px;font-size:11.5px;border-radius:7px}
+.btn.light{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.18);color:#EAF1FF;backdrop-filter:blur(4px)}
+.btn.light:hover{background:rgba(255,255,255,.16)}
+.btn.white{background:#fff;border-color:#fff;color:#0B3FA8}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+
+/* cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line2)}
+.card-head h3{font-size:13.5px;font-weight:700}
+.card-head p{font-size:11.5px;color:var(--muted);margin-top:1px}
+.card-body{padding:18px}
+.card-foot{padding:12px 18px;border-top:1px solid var(--line2);display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--muted)}
+
+/* hero */
+.hero{
+  position:relative;overflow:hidden;border-radius:18px;padding:27px 28px;color:#fff;display:flex;justify-content:space-between;gap:24px;align-items:center;
+  background:
+    radial-gradient(900px 300px at 88% -20%,rgba(44,123,255,.55),transparent 60%),
+    radial-gradient(620px 260px at 72% 130%,rgba(105,65,198,.3),transparent 60%),
+    linear-gradient(118deg,#070E1D 0%,#0A1A38 52%,#0A2A5C 100%);
+  box-shadow:0 18px 40px rgba(7,14,29,.18);
+}
+.hero::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.14;
+  background-image:radial-gradient(rgba(255,255,255,.9) 1px,transparent 1px);background-size:24px 24px;
+  mask-image:linear-gradient(100deg,transparent 30%,#000);
+}
+.hero-copy{position:relative;z-index:1}
+.eyebrow{font-size:10px;letter-spacing:.14em;font-weight:750;color:#8FB8FF;text-transform:uppercase;margin-bottom:8px}
+.hero h1{color:#fff;font-size:29px;font-weight:720;letter-spacing:-.03em;line-height:1.14}
+.hero p{color:#AFC3E4;font-size:13px;margin-top:7px;max-width:58ch}
+.hero-actions{position:relative;z-index:1;display:flex;gap:8px;flex:0 0 auto}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+.kpi{padding:15px 16px 13px;position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;right:-30px;top:-40px;width:100px;height:100px;border-radius:50%;background:var(--blueSoft);opacity:.6}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative;z-index:1}
+.kpi-label{font-size:11px;font-weight:650;color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
+.kpi-icon{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#EFF4FF;color:var(--blue)}
+.kpi-icon svg{width:15px;height:15px}
+.kpi-icon.green{background:var(--greenSoft);color:var(--green)}
+.kpi-icon.amber{background:var(--amberSoft);color:var(--amber)}
+.kpi-icon.violet{background:#F1ECFF;color:var(--violet)}
+.kpi-value{position:relative;z-index:1;font-size:26px;font-weight:730;color:var(--ink);letter-spacing:-.035em;line-height:1.15;margin-top:9px;font-variant-numeric:tabular-nums}
+.kpi-foot{position:relative;z-index:1;display:flex;align-items:center;gap:6px;margin-top:5px;font-size:10.5px;color:var(--muted)}
+.delta{display:inline-flex;align-items:center;gap:3px;padding:1px 5px;border-radius:5px;font-size:9.5px;font-weight:750}
+.delta.up{background:var(--greenSoft);color:#067647}
+.delta.down{background:var(--redSoft);color:#B42318}
+.delta.flat{background:#F2F4F7;color:#475467}
+
+.dash-grid{display:grid;grid-template-columns:1.55fr 1fr;gap:12px;margin-top:12px}
+.span2{grid-column:span 2}
+.dash-split{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:center}
+.trend-svg{width:100%;height:190px;display:block}
+.trend-legend{display:flex;gap:14px;font-size:10.5px;color:var(--muted);margin-top:4px}
+.trend-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar-row{display:grid;grid-template-columns:72px 1fr 46px;align-items:center;gap:10px;font-size:11.5px}
+.bar-row .name{color:#4A5870;font-weight:600}
+.bar-row .val{text-align:right;font-weight:700;color:var(--ink);font-size:11.5px;font-variant-numeric:tabular-nums}
+.bar{height:7px;background:#EDF1F8;border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2C7BFF,#0B5CFF)}
+.bar>i.green{background:linear-gradient(90deg,#34D399,#0E9F6E)}
+.bar>i.amber{background:linear-gradient(90deg,#FDB022,#F79009)}
+.bar>i.red{background:linear-gradient(90deg,#F97066,#D92D20)}
+.bar>i.violet{background:linear-gradient(90deg,#A78BFA,#6941C6)}
+
+.donut-wrap{display:flex;align-items:center;gap:20px}
+.donut{width:128px;height:128px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;position:relative}
+.donut::before{content:"";position:absolute;inset:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #F4F7FC}
+.donut-center{position:relative;z-index:1;text-align:center;line-height:1.1}
+.donut-center strong{display:block;font-size:22px;font-weight:730;color:var(--ink);letter-spacing:-.03em}
+.donut-center span{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.legend{display:flex;flex-direction:column;gap:9px;font-size:11px;min-width:0}
+.legend-row{display:flex;align-items:center;gap:7px;color:#53617A}
+.legend-row i{width:8px;height:8px;border-radius:2px;flex:0 0 auto}
+.legend-row b{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700}
+
+/* tables */
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse}
+th{
+  position:sticky;top:0;z-index:1;text-align:left;padding:9px 14px;background:#FBFCFE;border-bottom:1px solid var(--line);
+  font-size:9.5px;font-weight:750;letter-spacing:.09em;text-transform:uppercase;color:#8491A6;white-space:nowrap;
+}
+td{padding:11px 14px;border-bottom:1px solid var(--line2);vertical-align:middle;font-size:12px;color:#43516A}
+tbody tr:last-child td{border-bottom:none}
+tr.clickable{cursor:pointer;transition:background .12s}
+tr.clickable:hover{background:#F7FAFF}
+td .strong{color:var(--ink);font-weight:650}
+.cell-hub{display:flex;align-items:center;gap:9px;min-width:150px}
+.hub-code{width:34px;height:28px;border-radius:7px;display:grid;place-items:center;background:#EEF3FF;color:#0B4FD8;font-size:10px;font-weight:800;letter-spacing:.02em;flex:0 0 auto}
+.hub-name{display:flex;flex-direction:column;line-height:1.2}
+.hub-name b{color:var(--ink);font-size:12px;font-weight:650}
+.hub-name span{color:#8B97AA;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.score-cell{display:flex;align-items:center;gap:8px;min-width:104px}
+.score-cell strong{font-size:11.5px;font-weight:700;color:var(--ink);width:42px;font-variant-numeric:tabular-nums}
+.score-cell .bar{flex:1;height:5px}
+.row-arrow{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:#A6B1C2;border:1px solid transparent}
+tr.clickable:hover .row-arrow{color:var(--blue);background:#EAF1FF;border-color:#D7E4FF}
+.table-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;border-top:1px solid var(--line2);font-size:11px;color:var(--muted)}
+.pager{display:flex;gap:5px}
+.pager button{min-width:27px;height:27px;border-radius:6px;border:1px solid var(--line);background:#fff;color:#5B6980;font-size:11px;font-weight:650;padding:0 8px}
+.pager button:hover{background:#F7F9FD}
+.pager button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.pager button[disabled]{opacity:.45;cursor:not-allowed}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:5px;height:23px;padding:0 8px;border-radius:99px;font-size:10.5px;font-weight:700;white-space:nowrap;border:1px solid transparent}
+.chip i{width:5px;height:5px;border-radius:50%;background:currentColor}
+.chip.green{background:var(--greenSoft);color:#087A56;border-color:#CDEEE1}
+.chip.red{background:var(--redSoft);color:#B42318;border-color:#F8D3CF}
+.chip.amber{background:var(--amberSoft);color:#B54708;border-color:#FAD7A6}
+.chip.blue{background:var(--blueSoft);color:#0B4FD8;border-color:#D3E1FF}
+.chip.gray{background:#F2F4F7;color:#5B6980;border-color:#E5E9F0}
+.chip.violet{background:#F1ECFF;color:#5B34B8;border-color:#E1D7FF}
+
+/* audit */
+.filter-bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+.search{position:relative;flex:1;min-width:190px}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:#94A1B5}
+.search input{width:100%;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px 0 33px;font-size:12px;color:var(--ink);background:#fff}
+.search input:focus{outline:2px solid #C9DAFF;outline-offset:1px;border-color:#9DBBFF}
+.filter-meta{font-size:11px;color:var(--muted);white-space:nowrap}
+.mini-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.mini-kpi{display:flex;align-items:center;gap:11px;padding:13px 14px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+.mini-kpi .mk-icon{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:#EFF4FF;color:var(--blue);flex:0 0 auto}
+.mini-kpi .mk-icon.green{background:var(--greenSoft);color:var(--green)}
+.mini-kpi .mk-icon.amber{background:var(--amberSoft);color:var(--amber)}
+.mini-kpi .mk-icon.violet{background:#F1ECFF;color:var(--violet)}
+.mini-kpi .mk-icon svg{width:15px;height:15px}
+.mini-kpi b{display:block;font-size:18px;color:var(--ink);font-weight:730;line-height:1.1;font-variant-numeric:tabular-nums}
+.mini-kpi span{font-size:10.5px;color:var(--muted)}
+
+/* hub detail */
+.back{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#64748B;font-weight:650;margin-bottom:13px;border:0;background:none;padding:0}
+.back:hover{color:var(--blue)}
+.hub-hero{display:flex;justify-content:space-between;gap:22px;padding:20px 22px;align-items:flex-start}
+.hub-title{display:flex;gap:13px;align-items:flex-start}
+.hub-badge{width:52px;height:46px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#2C7BFF,#0B4FE0);color:#fff;font-size:13px;font-weight:800;letter-spacing:.03em;box-shadow:0 6px 16px rgba(11,92,255,.24);flex:0 0 auto}
+.hub-title h1{font-size:23px;font-weight:720;line-height:1.15}
+.hub-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:6px;font-size:11px;color:var(--muted)}
+.dotsep{width:3px;height:3px;border-radius:50%;background:#C6CFDD;display:inline-block}
+.people{display:flex;gap:14px;flex-wrap:wrap;padding-top:2px}
+.person{display:flex;align-items:center;gap:7px;min-width:0}
+.person .p-txt{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.person b{font-size:10.5px;color:var(--ink);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:135px}
+.person span{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:650}
+.score-strip{display:grid;grid-template-columns:1.15fr .95fr .95fr .95fr;gap:10px;margin-top:12px}
+.score-card{padding:14px 15px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+.score-card .sc-top{display:flex;align-items:center;justify-content:space-between;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.score-card .sc-val{font-size:24px;font-weight:730;color:var(--ink);letter-spacing:-.03em;margin-top:5px;font-variant-numeric:tabular-nums}
+.score-card .bar{margin-top:7px}
+.score-card .sc-note{margin-top:5px;font-size:9px;line-height:1.35;color:#8B97AA;font-variant-numeric:tabular-nums}
+.score-card.overall{background:linear-gradient(135deg,#F5F9FF,#EDF3FF);border-color:#D8E5FF}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:0 16px;margin-top:14px;background:#fff;border-radius:14px 14px 0 0}
+.tab{padding:11px 12px;font-size:11.5px;font-weight:650;color:var(--muted);border-bottom:2px solid transparent;background:none;border-top:0;border-left:0;border-right:0;display:flex;align-items:center;gap:6px}
+.tab:hover{color:var(--ink)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab .count{background:#EFF3F9;color:#64748B;border-radius:99px;padding:0 6px;font-size:9.5px;height:16px;display:grid;place-items:center}
+.tab.active .count{background:#E4EDFF;color:#0B4FD8}
+.tab-card{border-top-left-radius:0;border-top-right-radius:0;border-top:0}
+.subhead{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line2)}
+.subhead h3{font-size:12.5px;font-weight:700}
+.subhead p{font-size:10.5px;color:var(--muted);margin-top:1px}
+
+/* evidence */
+.evidence-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.evidence-grid.two{grid-template-columns:repeat(2,1fr)}
+.evidence{position:relative;aspect-ratio:4/3;border-radius:9px;overflow:hidden;background:
+  linear-gradient(145deg,#DCE5F2,#B6C5D9 55%,#9FB1C9);cursor:zoom-in;border:1px solid rgba(255,255,255,.4)}
+.evidence::before{
+  content:"";position:absolute;inset:0;opacity:.5;
+  background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.18) 0 2px,transparent 2px 34px),
+  radial-gradient(120px 60px at 20% 70%,rgba(66,85,112,.35),transparent 70%),
+  radial-gradient(90px 90px at 80% 30%,rgba(255,255,255,.35),transparent 70%);
+}
+.evidence .cam{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.78)}
+.evidence .cam svg{width:30px;height:30px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.15))}
+.evidence .cap{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 7px;background:linear-gradient(transparent,rgba(7,14,29,.82));color:#fff;font-size:8.5px;line-height:1.3}
+.evidence .cap b{display:block;font-size:9px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.evidence .cap span{color:#C7D3E6;font-size:8px}
+.evidence .tag{position:absolute;left:6px;top:6px;height:17px;padding:0 5px;border-radius:4px;background:rgba(255,255,255,.9);color:#344054;font-size:8px;font-weight:750;display:flex;align-items:center;letter-spacing:.03em}
+.evidence .annot{position:absolute;width:46%;height:36%;left:26%;top:28%;border:2px solid #EF4444;border-radius:50%;transform:rotate(-12deg);box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.evidence .annot::after{content:"";position:absolute;inset:-4px;border:1px dashed rgba(239,68,68,.5);border-radius:50%}
+.evidence .zoom{position:absolute;right:7px;top:7px;width:20px;height:20px;border-radius:5px;background:rgba(7,14,29,.55);color:#fff;display:grid;place-items:center;opacity:0;transition:.15s;backdrop-filter:blur(3px)}
+.evidence .zoom svg{width:11px;height:11px}
+.evidence:hover .zoom,.evidence:focus-visible .zoom{opacity:1}
+
+/* evidence lightbox */
+.lightbox{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:28px;background:rgba(5,10,20,.74);backdrop-filter:blur(7px);opacity:0;pointer-events:none;transition:.2s}
+.lightbox.open{opacity:1;pointer-events:auto}
+.lb-panel{width:min(920px,100%);max-height:calc(100vh - 56px);display:flex;flex-direction:column;background:#0C1422;border:1px solid rgba(255,255,255,.12);border-radius:16px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.55);transform:translateY(8px) scale(.99);transition:.22s}
+.lightbox.open .lb-panel{transform:none}
+.lb-head{display:flex;align-items:flex-start;gap:14px;padding:16px 18px;border-bottom:1px solid rgba(255,255,255,.09)}
+.lb-kicker{display:block;font-size:8px;letter-spacing:.15em;font-weight:750;color:#7FB0FF;margin-bottom:3px}
+.lb-head b{display:block;font-size:14px;color:#F4F8FF;font-weight:650;line-height:1.35;max-width:70ch}
+.lb-head #lb-sub{display:block;font-size:10px;color:#93A4BF;margin-top:2px}
+.lb-head .drawer-close{margin-left:auto;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#DCE7F7}
+.lb-head .drawer-close:hover{background:rgba(255,255,255,.12)}
+.lb-stage{position:relative;display:flex;align-items:center;gap:10px;padding:14px 16px 6px;min-height:0}
+.lb-photo{position:relative;flex:1;aspect-ratio:16/9;max-height:52vh;border-radius:10px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 12px 30px rgba(0,0,0,.22);
+  background:radial-gradient(65% 55% at 50% 0%,rgba(255,255,255,.85),transparent 65%),linear-gradient(180deg,#E3EBF6 0%,#C8D7E8 56%,#A9BCD2 56.5%,#8EA3BC 100%)}
+.lb-photo::before{content:"";position:absolute;inset:9% 7% 17%;border:1px solid rgba(54,74,102,.28);border-radius:3px;background:
+  repeating-linear-gradient(0deg,transparent 0 24.5%,rgba(54,74,102,.28) 24.5% 25.2%,transparent 25.2% 49.5%,rgba(54,74,102,.28) 49.5% 50.2%,transparent 50.2% 74.5%,rgba(54,74,102,.28) 74.5% 75.2%,transparent 75.2%),
+  repeating-linear-gradient(90deg,transparent 0 19.4%,rgba(54,74,102,.22) 19.4% 20.1%,transparent 20.1% 39.4%,rgba(54,74,102,.22) 39.4% 40.1%,transparent 40.1% 59.4%,rgba(54,74,102,.22) 59.4% 60.1%,transparent 60.1% 79.4%,rgba(54,74,102,.22) 79.4% 80.1%,transparent 80.1%)}
+.lb-photo::after{content:"";position:absolute;left:11%;right:11%;top:17%;bottom:28%;opacity:.92;filter:drop-shadow(0 4px 5px rgba(50,65,88,.16));background-repeat:no-repeat;
+  background-image:linear-gradient(#D9A25F,#B9772F),linear-gradient(#E3B77A,#C98B4B),linear-gradient(#CFA063,#A96A2E),linear-gradient(#E8C08A,#C98B4B),linear-gradient(#D9A25F,#B9772F),linear-gradient(#E3B77A,#C98B4B),linear-gradient(#CFA063,#A96A2E),linear-gradient(#E8C08A,#C98B4B);
+  background-size:10% 19%,9% 16%,11% 21%,9.5% 17%,10% 18%,9% 15%,11% 20%,9.5% 17%;
+  background-position:6% 5%,22% 9%,38% 4%,54% 8%,70% 3%,84% 7%,14% 55%,46% 52%}
+.lb-photo[data-tone="1"]{filter:hue-rotate(-10deg) saturate(.92)}
+.lb-photo[data-tone="2"]{filter:hue-rotate(8deg) saturate(1.05)}
+.lb-photo .lb-cam{display:none}
+.lb-photo .lb-note{position:absolute;left:10px;top:10px;z-index:2;padding:4px 7px;border-radius:5px;background:rgba(7,14,29,.72);color:#E8F1FF;font-size:8px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;backdrop-filter:blur(4px)}
+.lb-photo .lb-annot{position:absolute;z-index:2;width:34%;height:42%;left:33%;top:24%;border:3px solid #EF4444;border-radius:50%;transform:rotate(-10deg);box-shadow:0 0 0 1px rgba(255,255,255,.4);display:none}
+.lb-photo .lb-annot::after{content:"";position:absolute;inset:-6px;border:1px dashed rgba(239,68,68,.55);border-radius:50%}
+.lb-photo.has-annot .lb-annot{display:block}
+.lb-nav{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:20px;line-height:1;display:grid;place-items:center;flex:0 0 auto;cursor:pointer;transition:.15s}
+.lb-nav:hover{background:rgba(255,255,255,.18)}
+.lb-nav:disabled{opacity:.25;cursor:default}
+.lb-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 18px 8px}
+.lb-meta b{display:block;color:#F1F6FF;font-size:12px;font-weight:650}
+.lb-meta span{display:block;color:#93A4BF;font-size:10px;margin-top:2px}
+.lb-actions{display:flex;gap:7px;flex:0 0 auto}
+.lb-actions .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#E7EFFF}
+.lb-actions .btn:hover{background:rgba(255,255,255,.14)}
+.lb-actions .btn.primary{background:#2563EB;border-color:#2563EB;color:#fff}
+.lb-actions .btn.primary:hover{background:#1D4ED8}
+.lb-thumbs{display:flex;gap:8px;padding:4px 18px 16px;overflow-x:auto}
+.lb-thumb{position:relative;width:88px;flex:0 0 auto;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:#172234;cursor:pointer;text-align:left}
+.lb-thumb.active{border-color:#5B9BFF;box-shadow:0 0 0 2px rgba(91,155,255,.22)}
+.thumb-scene{display:block;aspect-ratio:4/3;background:radial-gradient(60% 50% at 50% 0%,rgba(255,255,255,.7),transparent 65%),linear-gradient(160deg,#C8D7E8,#8EA3BC)}
+.lb-thumb[data-tone="1"] .thumb-scene{filter:hue-rotate(-10deg) saturate(.9)}
+.lb-thumb[data-tone="2"] .thumb-scene{filter:hue-rotate(8deg) saturate(1.05)}
+.thumb-cap{display:block;padding:4px 5px;font-size:8px;color:#C7D3E6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:760px){
+  .lightbox{padding:12px}
+  .lb-panel{max-height:calc(100vh - 24px)}
+  .lb-stage{padding:10px 10px 4px}
+  .lb-photo{aspect-ratio:4/3;max-height:46vh}
+  .lb-foot{flex-direction:column;align-items:flex-start;gap:10px}
+  .lb-actions{width:100%}
+  .lb-actions .btn{flex:1}
+  .lb-thumbs{padding:2px 10px 12px}
+}
+
+/* drawer */
+.drawer-overlay{position:fixed;inset:0;z-index:50;background:rgba(7,14,29,.38);opacity:0;pointer-events:none;transition:.2s}
+.drawer-overlay.open{opacity:1;pointer-events:auto}
+.drawer{
+  position:fixed;z-index:60;top:0;right:0;bottom:0;width:min(520px,100%);background:#fff;display:flex;flex-direction:column;
+  transform:translateX(102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:-24px 0 70px rgba(7,14,29,.2);
+}
+.drawer.open{transform:none}
+.drawer-head{display:flex;align-items:flex-start;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.drawer-head h2{font-size:15px;font-weight:700;margin-top:6px;line-height:1.35}
+.drawer-body{padding:18px 20px 26px;overflow:auto}
+.drawer-close{margin-left:auto;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fff;color:#667085;display:grid;place-items:center;flex:0 0 auto}
+.drawer-close:hover{background:#F7F9FD}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:13px 14px;background:#F8FAFD;border:1px solid var(--line2);border-radius:10px;margin:14px 0}
+.meta-item span{display:block;font-size:8.5px;text-transform:uppercase;letter-spacing:.07em;color:#8B97AA;font-weight:750}
+.meta-item b{display:block;font-size:11px;color:var(--ink);font-weight:650;margin-top:2px}
+.note-box{border:1px solid #F0E0C8;background:#FFFBF4;border-radius:10px;padding:12px 14px;font-size:11.5px;color:#6B4E23;line-height:1.55;white-space:pre-wrap}
+.section-label{font-size:9.5px;text-transform:uppercase;letter-spacing:.09em;color:#8B97AA;font-weight:750;margin:16px 0 7px}
+.capa-box{border:1px solid #DCE5F2;border-radius:10px;padding:12px 13px;background:#FBFCFE;margin-top:8px}
+.capa-box-top{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.capa-box b{font-size:11.5px;color:var(--ink)}
+.capa-box p{font-size:10.5px;color:var(--muted);margin-top:5px}
+
+/* capa */
+.capa-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:18px 20px}
+.capa-title{display:flex;gap:12px;align-items:flex-start}
+.capa-icon{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--amberSoft);color:var(--amber);flex:0 0 auto}
+.capa-icon.closed{background:var(--greenSoft);color:var(--green)}
+.capa-icon.resolved{background:var(--blueSoft);color:var(--blue)}
+.capa-title h1{font-size:19px;font-weight:720}
+.capa-title p{font-size:11px;color:var(--muted);margin-top:3px}
+.form-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:14px;align-items:start}
+.field{margin-bottom:13px}
+.field label{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;color:var(--ink);margin-bottom:5px}
+.field label .req{color:var(--red)}
+.field .hint{font-size:9.5px;color:var(--muted);margin-top:4px}
+.input,textarea,.date-input{
+  width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:9px 11px;font-size:12px;
+}
+textarea{min-height:104px;resize:vertical;line-height:1.55}
+.input:focus,textarea:focus,.date-input:focus{outline:2px solid #C9DAFF;outline-offset:1px;border-color:#9DBBFF}
+.input[disabled],textarea[disabled],.date-input[disabled]{background:#F7F9FC;color:#667085;cursor:not-allowed}
+.upload{border:1.5px dashed #CBD7E8;border-radius:10px;background:#FBFCFE;padding:16px;text-align:center;color:#7A879C;font-size:11px}
+.upload svg{width:22px;height:22px;color:#9DBBFF;margin-bottom:4px}
+.upload b{display:block;color:#4A5870;font-size:11px;font-weight:650}
+.upload span{font-size:9.5px}
+.status-hint{display:flex;gap:8px;padding:10px 11px;border-radius:8px;font-size:10.5px;line-height:1.5;margin-bottom:12px}
+.status-hint svg{width:14px;height:14px;flex:0 0 auto;margin-top:1px}
+.status-hint.open{background:#FFF8EC;border:1px solid #F7DFB5;color:#7A4D0B}
+.status-hint.resolved{background:#EFF5FF;border:1px solid #D6E3FF;color:#1D4ED8}
+.status-hint.closed{background:#EFFAF5;border:1px solid #C9EEDD;color:#087A56}
+.form-actions{display:flex;gap:8px;padding-top:4px}
+.timeline{display:flex;flex-direction:column;gap:0;margin-top:4px}
+.tl-item{display:flex;gap:10px;position:relative;padding-bottom:14px}
+.tl-item:last-child{padding-bottom:0}
+.tl-dot{width:9px;height:9px;border-radius:50%;background:#D0D9E8;margin-top:4px;flex:0 0 auto;position:relative;z-index:1}
+.tl-item.done .tl-dot{background:var(--blue);box-shadow:0 0 0 3px #E4EDFF}
+.tl-item.done.green .tl-dot{background:var(--green);box-shadow:0 0 0 3px #E7F7F1}
+.tl-item::before{content:"";position:absolute;left:4px;top:13px;bottom:0;width:1px;background:#E7ECF4}
+.tl-item:last-child::before{display:none}
+.tl-body b{display:block;font-size:11px;color:var(--ink);font-weight:650}
+.tl-body span{font-size:10px;color:var(--muted)}
+.readonly-banner{display:flex;align-items:center;gap:8px;background:#F5F8FD;border:1px solid #E1E9F5;color:#51607A;border-radius:8px;padding:9px 11px;font-size:10.5px;margin-bottom:12px}
+
+/* empty */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:46px 20px;text-align:center;color:var(--muted)}
+.empty svg{width:34px;height:34px;color:#B9C4D6;margin-bottom:8px}
+.empty b{color:#4A5870;font-size:12px;font-weight:650}
+.empty span{font-size:11px;margin-top:2px}
+
+/* toast */
+.toast{
+  position:fixed;right:24px;bottom:22px;z-index:90;display:flex;align-items:center;gap:8px;max-width:360px;
+  padding:11px 14px;border-radius:10px;background:#0B1220;color:#EAF1FF;font-size:11.5px;font-weight:550;
+  box-shadow:0 16px 40px rgba(7,14,29,.28);opacity:0;transform:translateY(10px);pointer-events:none;transition:.2s;
+}
+.toast.show{opacity:1;transform:none}
+.toast.success{background:#065F46}
+.toast.warn{background:#7A2E0E}
+
+/* responsive */
+@media(max-width:1180px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .dash-grid{grid-template-columns:1fr}
+  .span2{grid-column:auto}
+  .score-strip{grid-template-columns:repeat(2,1fr)}
+  .form-grid{grid-template-columns:1fr}
+  .evidence-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%);transition:.2s}
+  .sidebar.open{transform:none}
+  .main{margin-left:0}
+  .topbar{padding:0 16px}
+  .content{padding:18px 16px 60px}
+  .hero{flex-direction:column;align-items:flex-start;padding:22px}
+  .mini-kpis{grid-template-columns:repeat(2,1fr)}
+  .hub-hero{flex-direction:column}
+  .people{gap:10px}
+  .crumb span:first-child,.proto,.sync-pill{display:none}
+  .menu-btn{display:grid!important}
+}
+.menu-btn{display:none;width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:#fff;color:#57657C;place-items:center}
+@media(max-width:640px){
+  .kpi-grid,.mini-kpis{grid-template-columns:1fr}
+  .hero h1{font-size:23px}
+  .page-head{flex-direction:column}
+  .people{flex-direction:column;gap:7px}
+  .score-strip{grid-template-columns:1fr}
+  .evidence-grid,.evidence-grid.two{grid-template-columns:1fr}
+  .top-actions .view-as span{display:none}
+}
+
+/* ---------- prototype additions ---------- */
+.logo svg{width:20px;height:20px}
+#drawer-content{display:flex;flex-direction:column;height:100%;min-height:0}
+#drawer-content .drawer-body{flex:1;overflow:auto}
+.drawer-head h2{max-width:42ch}
+.upload{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:inherit;width:100%;text-align:center;transition:.15s}
+.upload:hover{border-color:#9DBBFF;background:#F7FAFF}
+.upload b{display:block;color:#4A5870;font-size:11px;font-weight:650}
+.upload span{font-size:9.5px}
+.capa-table-title{display:flex;flex-direction:column;gap:2px;max-width:430px}
+.capa-table-code{display:flex;align-items:center;gap:7px}
+.capa-table-code .mono{font-size:9.5px;color:#0B4FD8;font-weight:750}
+.capa-table-id{font-size:10px;color:#98A5B8}
+.capa-table-q{color:#0B1220;font-weight:600;font-size:11.5px;line-height:1.35}
+.due-overdue{color:#D92D20;font-weight:700}
+.due-normal{color:#43516A;font-weight:550}
+.capa-icon.resolved{background:var(--blueSoft);color:var(--blue)}
+.form-actions{flex-wrap:wrap}
+.tl-body span{line-height:1.45}
+
+@media(max-width:1240px){
+  .proto{display:none}
+  .top-actions{gap:6px}
+}
+@media(max-width:1060px){
+  .sync-pill{display:none}
+  .view-as>span{display:none}
+}
+@media(max-width:820px){
+  #month-select{display:none}
+  .topbar{padding:0 14px}
+}
+@media(max-width:640px){
+  .capa-hero{flex-direction:column}
+  .capa-hero>div:last-child{text-align:left!important}
+  .capa-hero>div:last-child>div{justify-content:flex-start!important}
+  .top-actions .view-as .select{max-width:148px}
+}
+
+/* explicit sizing for standalone inline icons */
+.back svg{width:14px;height:14px;flex:0 0 auto}
+.capa-icon svg{width:20px;height:20px}
+.readonly-banner svg{width:14px;height:14px;flex:0 0 auto}
+.drawer-close svg{width:16px;height:16px}
+.row-arrow svg{width:14px;height:14px}
+.chip svg{width:12px;height:12px;flex:0 0 auto}
+.capa-box .btn svg{width:14px;height:14px}
+.hub-meta .chip svg{width:10px;height:10px}
+.tl-body svg{width:14px;height:14px}
+.icon-btn svg{width:15px;height:15px}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2.2 14.35 9.65 21.8 12l-7.45 2.35L12 21.8l-2.35-7.45L2.2 12l7.45-2.35L12 2.2Z" fill="#fff"/></svg>
+      </div>
+      <div class="brand-text"><strong>demo</strong><span>Audit Compliance</span></div>
+    </div>
+
+    <div class="nav-label">Workspace</div>
+    <nav class="nav">
+      <a href="#" class="nav-item active" data-nav="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Dashboard
+      </a>
+      <a href="#" class="nav-item" data-nav="audit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h6M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1Z"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="m9 14 2 2 4-4"/></svg>
+        Audit Officer
+      </a>
+      <a href="#" class="nav-item" data-nav="capa">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+        CAPA
+        <span class="nav-badge" id="capa-badge">29</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="sync-card">
+        <span class="sync-dot"></span>
+        <div><strong>Sheet tersinkron</strong><span>63 hub · 2 menit lalu</span></div>
+        <button type="button" data-action="sync" title="Sync sekarang">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M6.1 9a7 7 0 0 1 11.6-2.4L20 9M4 15l2.3 2.4A7 7 0 0 0 17.9 15"/></svg>
+        </button>
+      </div>
+      <div class="user-mini">
+        <span class="avatar sm" id="side-avatar">AD</span>
+        <div><strong id="side-name">Auditor Demo</strong><span id="side-role">SPV Audit Compliance</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button type="button" class="menu-btn" data-action="menu" aria-label="Buka menu">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="crumb"><span>Audit Compliance</span><span class="sep">/</span><strong id="crumb">Dashboard</strong></div>
+      </div>
+      <div class="top-actions">
+        <span class="proto">DEMO DATA</span>
+        <div class="view-as">
+          <span>View as</span>
+          <select class="select" id="role-select" aria-label="Ganti peran">
+            <option value="auditor">Auditor · SPV Audit</option>
+            <option value="pic">PIC · SPV Fulfillment</option>
+            <option value="viewer">Viewer · Region Manager</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <select class="select" id="month-select" aria-label="Pilih bulan">
+          <option selected>November 2026</option>
+          <option>Oktober 2026</option>
+          <option>September 2026</option>
+        </select>
+        <span class="sync-pill"><i></i> Synced</span>
+        <button type="button" class="icon-btn" data-action="sync" title="Notifikasi">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+        </button>
+        <span class="avatar top" id="top-avatar">AD</span>
+      </div>
+    </header>
+    <main class="content" id="content"></main>
+  </div>
+</div>
+
+<div class="drawer-overlay" id="drawer-overlay"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"><div id="drawer-content"></div></aside>
+
+<div class="lightbox" id="lightbox" aria-hidden="true">
+  <div class="lb-panel">
+    <div class="lb-head">
+      <div class="lb-title-wrap"><span class="lb-kicker">EVIDENCE PREVIEW</span><b id="lb-title">Evidence</b><span id="lb-sub">Folder findings hub</span></div>
+      <button class="drawer-close" data-action="close-lightbox" aria-label="Tutup preview">×</button>
+    </div>
+    <div class="lb-stage">
+      <button class="lb-nav prev" data-action="lb-prev" aria-label="Evidence sebelumnya">‹</button>
+      <div class="lb-photo" id="lb-photo"><span class="lb-cam"></span><span class="lb-note">Preview foto dari Drive · contoh</span><span class="lb-annot" id="lb-annot"></span></div>
+      <button class="lb-nav next" data-action="lb-next" aria-label="Evidence berikutnya">›</button>
+    </div>
+    <div class="lb-foot">
+      <div class="lb-meta"><b id="lb-cap">Evidence</b><span id="lb-desc"></span></div>
+      <div class="lb-actions"><button class="btn sm" data-action="lb-drive">Buka di Drive</button><button class="btn sm primary" data-action="lb-download">Download</button></div>
+    </div>
+    <div class="lb-thumbs" id="lb-thumbs"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+window.SEED = {"hubs":[{"c":"H01","n":"Demo Hub 02","r":"Region 1","rm":"RM Demo 01","hm":"Vacant HM","sf":"SPV Fulfillment Demo 01","si":"SPV Inventory Demo 01","tl":"TL Demo 01"},{"c":"H02","n":"Demo Hub 03","r":"Region 1","rm":"RM Demo 01","hm":"Vacant HM","sf":"SPV Fulfillment Demo 02","si":"SPV Inventory Demo 02","tl":"TL Demo 01"},{"c":"H03","n":"Demo Hub 04","r":"Region 1","rm":"RM Demo 01","hm":"Vacant HM","sf":"SPV Fulfillment Demo 03","si":"SPV Inventory Demo 03","tl":"TL Demo 01"},{"c":"H04","n":"Demo Hub 05","r":"Region 1","rm":"RM Demo 01","hm":"HM Demo 01","sf":"SPV Fulfillment Demo 04","si":"SPV Inventory Demo 04","tl":"TL Demo 02"},{"c":"H05","n":"Demo Hub 06","r":"Region 1","rm":"RM Demo 01","hm":"HM Demo 01","sf":"SPV Fulfillment Demo 05","si":"SPV Inventory Demo 05","tl":"TL Demo 03"},{"c":"H06","n":"Demo Hub 07","r":"Region 1","rm":"RM Demo 01","hm":"HM Demo 02","sf":"SPV Fulfillment Demo 06","si":"SPV Inventory Demo 06","tl":"TL Demo 04"},{"c":"H07","n":"Demo Hub 08","r":"Region 1","rm":"RM Demo 01","hm":"Vacant HM","sf":"SPV Fulfillment Demo 07","si":"SPV Inventory Demo 07","tl":"TL Demo 02"},{"c":"H08","n":"Demo Hub 09","r":"Region 1","rm":"RM Demo 01","hm":"Vacant HM","sf":"SPV Fulfillment Demo 08","si":"SPV Inventory Demo 08","tl":"TL Demo 05"},{"c":"H09","n":"Demo Hub 10","r":"Region 1","rm":"RM Demo 01","hm":"HM Demo 03","sf":"SPV Fulfillment Demo 09","si":"SPV Inventory Demo 09","tl":"TL Demo 05"},{"c":"H10","n":"Demo Hub 11","r":"Region 1","rm":"RM Demo 01","hm":"Vacant HM","sf":"SPV Fulfillment Demo 10","si":"SPV Inventory Demo 10","tl":"TL Demo 06"},{"c":"H11","n":"Demo Hub 12","r":"Region 1","rm":"RM Demo 01","hm":"Vacant HM","sf":"SPV Fulfillment Demo 11","si":"SPV Inventory Demo 11","tl":"TL Demo 06"},{"c":"H12","n":"Demo Hub 13","r":"Region 1","rm":"RM Demo 01","hm":"HM Demo 04","sf":"SPV Fulfillment Demo 12","si":"SPV Inventory Demo 12","tl":"TL Demo 07"},{"c":"H13","n":"Demo Hub 14","r":"Region 1","rm":"RM Demo 01","hm":"HM Demo 03","sf":"SPV Fulfillment Demo 13","si":"Vacant SPV-I","tl":"TL Demo 02"},{"c":"H14","n":"Demo Hub 15","r":"Region 1","rm":"RM Demo 01","hm":"HM Demo 05","sf":"SPV Fulfillment Demo 14","si":"SPV Inventory Demo 13","tl":"TL Demo 05"},{"c":"H15","n":"Demo Hub 16","r":"Region 1","rm":"RM Demo 01","hm":"HM Demo 06","sf":"SPV Fulfillment Demo 15","si":"SPV Inventory Demo 14","tl":"TL Demo 06"},{"c":"H16","n":"Demo Hub 17","r":"Region 1","rm":"RM Demo 01","hm":"HM Demo 07","sf":"SPV Fulfillment Demo 16","si":"SPV Inventory Demo 15","tl":"TL Demo 03"},{"c":"H17","n":"Demo Hub 18","r":"Region 1","rm":"RM Demo 01","hm":"HM Demo 07","sf":"SPV Fulfillment Demo 17","si":"SPV Inventory Demo 16","tl":"TL Demo 03"},{"c":"H18","n":"Demo Hub 19","r":"Region 1","rm":"RM Demo 01","hm":"HM Demo 07","sf":"SPV Fulfillment Demo 18","si":"SPV Inventory Demo 17","tl":"TL Demo 03"},{"c":"H19","n":"Demo Hub 20","r":"Region 1","rm":"RM Demo 01","hm":"Vacant HM","sf":"SPV Fulfillment Demo 19","si":"SPV Inventory Demo 18","tl":"TL Demo 06"},{"c":"H20","n":"Demo Hub 21","r":"Region 2","rm":"RM Demo 02","hm":"HM Demo 08","sf":"SPV Fulfillment Demo 20","si":"Vacant SPV-I","tl":"TL Demo 08"},{"c":"H21","n":"Demo Hub 22","r":"Region 2","rm":"RM Demo 02","hm":"HM Demo 09","sf":"SPV Fulfillment Demo 21","si":"SPV Inventory Demo 19","tl":"TL Demo 09"},{"c":"H22","n":"Demo Hub 23","r":"Region 2","rm":"RM Demo 02","hm":"HM Demo 09","sf":"SPV Fulfillment Demo 22","si":"SPV Inventory Demo 20","tl":"TL Demo 09"},{"c":"H23","n":"Demo Hub 24","r":"Region 2","rm":"RM Demo 02","hm":"HM Demo 10","sf":"SPV Fulfillment Demo 23","si":"Vacant SPV-I","tl":"TL Demo 10"},{"c":"H24","n":"Demo Hub 25","r":"Region 2","rm":"RM Demo 02","hm":"HM Demo 11","sf":"SPV Fulfillment Demo 24","si":"SPV Inventory Demo 21","tl":"TL Demo 01"},{"c":"H25","n":"Demo Hub 26","r":"Region 2","rm":"RM Demo 02","hm":"HM Demo 12","sf":"SPV Fulfillment Demo 25","si":"SPV Inventory Demo 22","tl":"TL Demo 09"},{"c":"H26","n":"Demo Hub 27","r":"Region 2","rm":"RM Demo 02","hm":"HM Demo 12","sf":"SPV Fulfillment Demo 26","si":"SPV Inventory Demo 23","tl":"TL Demo 08"},{"c":"H27","n":"Demo Hub 28","r":"Region 2","rm":"RM Demo 02","hm":"HM Demo 13","sf":"SPV Fulfillment Demo 27","si":"SPV Inventory Demo 24","tl":"TL Demo 11"},{"c":"H28","n":"Demo Hub 29","r":"Region 2","rm":"RM Demo 02","hm":"HM Demo 13","sf":"SPV Fulfillment Demo 28","si":"SPV Inventory Demo 25","tl":"TL Demo 12"},{"c":"H29","n":"Demo Hub 30","r":"Region 2","rm":"RM Demo 02","hm":"Vacant HM","sf":"SPV Fulfillment Demo 29","si":"SPV Inventory Demo 26","tl":"TL Demo 11"},{"c":"H30","n":"Demo Hub 31","r":"Region 2","rm":"RM Demo 02","hm":"Vacant HM","sf":"SPV Fulfillment Demo 30","si":"SPV Inventory Demo 27","tl":"TL Demo 13"},{"c":"H31","n":"Demo Hub 32","r":"Region 2","rm":"RM Demo 02","hm":"Vacant HM","sf":"SPV Fulfillment Demo 31","si":"SPV Inventory Demo 28","tl":"TL Demo 12"},{"c":"H32","n":"Demo Hub 33","r":"Region 2","rm":"RM Demo 02","hm":"Vacant HM","sf":"SPV Fulfillment Demo 32","si":"SPV Inventory Demo 29","tl":"TL Demo 09"},{"c":"H33","n":"Demo Hub 34","r":"Region 2","rm":"RM Demo 02","hm":"Vacant HM","sf":"SPV Fulfillment Demo 33","si":"SPV Inventory Demo 30","tl":"TL Demo 11"},{"c":"H34","n":"Demo Hub 35","r":"Region 3","rm":"RM Demo 03","hm":"Vacant HM","sf":"SPV Fulfillment Demo 34","si":"Vacant SPV-I","tl":"TL Demo 11"},{"c":"H35","n":"Demo Hub 36","r":"Region 3","rm":"RM Demo 03","hm":"Vacant HM","sf":"SPV Fulfillment Demo 35","si":"Vacant SPV-I","tl":"TL Demo 14"},{"c":"H36","n":"Demo Hub 37","r":"Region 3","rm":"RM Demo 03","hm":"HM Demo 14","sf":"SPV Fulfillment Demo 36","si":"SPV Inventory Demo 31","tl":"TL Demo 15"},{"c":"H37","n":"Demo Hub 38","r":"Region 3","rm":"RM Demo 03","hm":"HM Demo 15","sf":"SPV Fulfillment Demo 37","si":"SPV Inventory Demo 32","tl":"TL Demo 16"},{"c":"H38","n":"Demo Hub 39","r":"Region 3","rm":"RM Demo 03","hm":"HM Demo 15","sf":"SPV Fulfillment Demo 38","si":"SPV Inventory Demo 33","tl":"TL Demo 16"},{"c":"H39","n":"Demo Hub 40","r":"Region 3","rm":"RM Demo 03","hm":"Vacant HM","sf":"SPV Fulfillment Demo 39","si":"Vacant SPV-I","tl":"TL Demo 15"},{"c":"H40","n":"Demo Hub 41","r":"Region 3","rm":"RM Demo 03","hm":"Vacant HM","sf":"SPV Fulfillment Demo 40","si":"SPV Inventory Demo 34","tl":"TL Demo 14"},{"c":"H41","n":"Demo Hub 42","r":"Region 3","rm":"RM Demo 03","hm":"Vacant HM","sf":"SPV Fulfillment Demo 41","si":"SPV Inventory Demo 35","tl":"TL Demo 15"},{"c":"H42","n":"Demo Hub 43","r":"Region 3","rm":"RM Demo 03","hm":"Vacant HM","sf":"SPV Fulfillment Demo 42","si":"SPV Inventory Demo 36","tl":"TL Demo 15"},{"c":"H43","n":"Demo Hub 44","r":"Region 3","rm":"RM Demo 03","hm":"HM Demo 14","sf":"SPV Fulfillment Demo 43","si":"SPV Inventory Demo 37","tl":"TL Demo 16"},{"c":"H44","n":"Demo Hub 45","r":"Region 4","rm":"RM Demo 04","hm":"Vacant HM","sf":"SPV Fulfillment Demo 44","si":"SPV Inventory Demo 38","tl":"TL Demo 13"},{"c":"H45","n":"Demo Hub 46","r":"Region 4","rm":"RM Demo 04","hm":"Vacant HM","sf":"SPV Fulfillment Demo 45","si":"SPV Inventory Demo 39","tl":"TL Demo 07"},{"c":"H46","n":"Demo Hub 47","r":"Region 4","rm":"RM Demo 04","hm":"Vacant HM","sf":"SPV Fulfillment Demo 46","si":"SPV Inventory Demo 40","tl":"TL Demo 07"},{"c":"H47","n":"Demo Hub 48","r":"Region 4","rm":"RM Demo 04","hm":"Vacant HM","sf":"SPV Fulfillment Demo 47","si":"Vacant SPV-I","tl":"TL Demo 12"},{"c":"H48","n":"Demo Hub 49","r":"Region 4","rm":"RM Demo 04","hm":"Vacant HM","sf":"SPV Fulfillment Demo 48","si":"SPV Inventory Demo 41","tl":"TL Demo 04"},{"c":"H49","n":"Demo Hub 50","r":"Region 4","rm":"RM Demo 04","hm":"Vacant HM","sf":"SPV Fulfillment Demo 49","si":"SPV Inventory Demo 42","tl":"TL Demo 13"},{"c":"H50","n":"Demo Hub 51","r":"Region 4","rm":"RM Demo 04","hm":"Vacant HM","sf":"SPV Fulfillment Demo 50","si":"SPV Inventory Demo 43","tl":"TL Demo 07"},{"c":"H51","n":"Demo Hub 52","r":"Region 5","rm":"RM Demo 05","hm":"HM Demo 16","sf":"SPV Fulfillment Demo 51","si":"SPV Inventory Demo 44","tl":"TL Demo 10"},{"c":"DMH","n":"Demo Hub 01","r":"Region 5","rm":"RM Demo 05","hm":"Vacant HM","sf":"SPV Fulfillment Demo 52","si":"SPV Inventory Demo 45","tl":"TL Demo 17"},{"c":"H52","n":"Demo Hub 53","r":"Region 5","rm":"RM Demo 05","hm":"HM Demo 17","sf":"SPV Fulfillment Demo 53","si":"SPV Inventory Demo 46","tl":"TL Demo 08"},{"c":"H53","n":"Demo Hub 54","r":"Region 5","rm":"RM Demo 05","hm":"Vacant HM","sf":"SPV Fulfillment Demo 54","si":"SPV Inventory Demo 47","tl":"TL Demo 10"},{"c":"H54","n":"Demo Hub 55","r":"Region 5","rm":"RM Demo 05","hm":"Vacant HM","sf":"SPV Fulfillment Demo 55","si":"SPV Inventory Demo 48","tl":"TL Demo 10"},{"c":"H55","n":"Demo Hub 56","r":"Region 5","rm":"RM Demo 05","hm":"Vacant HM","sf":"SPV Fulfillment Demo 56","si":"SPV Inventory Demo 49","tl":"TL Demo 17"},{"c":"H56","n":"Demo Hub 57","r":"Region 5","rm":"RM Demo 05","hm":"Vacant HM","sf":"SPV Fulfillment Demo 57","si":"SPV Inventory Demo 50","tl":"TL Demo 17"},{"c":"H57","n":"Demo Hub 58","r":"Region 5","rm":"RM Demo 05","hm":"Vacant HM","sf":"SPV Fulfillment Demo 58","si":"SPV Inventory Demo 51","tl":"TL Demo 17"},{"c":"H58","n":"Demo Hub 59","r":"Region 6","rm":"RM Demo 06","hm":"Vacant HM","sf":"SPV Fulfillment Demo 59","si":"SPV Inventory Demo 52","tl":"TL Demo 12"},{"c":"H59","n":"Demo Hub 60","r":"Region 1","rm":"RM Demo 01","hm":"Vacant HM","sf":"SPV Fulfillment Demo 60","si":"SPV Inventory Demo 12","tl":"TL Demo 07"},{"c":"H60","n":"Demo Hub 61","r":"Region 1","rm":"RM Demo 01","hm":"HM Demo 18","sf":"SPV Fulfillment Demo 61","si":"SPV Inventory Demo 53","tl":"TL Demo 18"},{"c":"H61","n":"Demo Hub 62","r":"Region 1","rm":"RM Demo 01","hm":"Vacant HM","sf":"SPV Fulfillment Demo 62","si":"SPV Inventory Demo 11","tl":"TL Demo 06"},{"c":"H62","n":"Demo Hub 63","r":"Region 2","rm":"RM Demo 02","hm":"HM Demo 08","sf":"SPV Fulfillment Demo 63","si":"SPV Inventory Demo 54","tl":"TL Demo 15"}],"findings":[{"code":"HF1","q":"Apakah PIC mengambil SKU yang sesuai dengan pesanan dan memastikan kualitas barang?","div":"Hub Fulfilment","risk":"High","res":"Yes - Monitoring","note":"","pic":"Operator","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"HF3","q":"Apakah proses scan packaging dilakukan sesuai jumlah dan jenis produk?","div":"Hub Fulfilment","risk":"Medium","res":"No - Monitoring","note":"Ditemukan ketidaksesuaian pada sampel demo. Perlu tindak lanjut PIC dan verifikasi ulang.","pic":"Operator","w":"0.35","score":"0","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"HF6","q":"Apakah packaging yang digunakan sudah sesuai untuk barang sensitif?","div":"Hub Fulfilment","risk":"Medium","res":"Yes - Monitoring","note":"","pic":"Operator","w":"0.35","score":"0.35","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"HF8","q":"Apakah urutan packing mengikuti WI dan memisahkan produk sesuai kategori?","div":"Hub Fulfilment","risk":"High","res":"Yes - Monitoring","note":"","pic":"Operator","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"HF9","q":"Apakah proses handover order ke driver berjalan sesuai prosedur?","div":"Hub Fulfilment","risk":"Low","res":"","note":"Belum diisi pada data demo.","pic":"SL Hub","w":"0.15","score":"0.15","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"HF10","q":"Apakah driver membawa perlengkapan pengantaran dengan lengkap?","div":"Hub Fulfilment","risk":"Medium","res":"No - Monitoring","note":"Ditemukan ketidaksesuaian pada sampel demo. Perlu tindak lanjut PIC dan verifikasi ulang.","pic":"Driver Hub","w":"0.35","score":"0.35","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"HF11","q":"Apakah atribut driver digunakan dengan benar saat pengantaran?","div":"Hub Fulfilment","risk":"Low","res":"Yes - Monitoring","note":"","pic":"Driver Hub","w":"0.15","score":"0.15","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"HF15","q":"Apakah jumlah produk yang dipindai sesuai dengan quantity pesanan?","div":"Hub Fulfilment","risk":"High","res":"Yes - Monitoring","note":"","pic":"Operator","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"HF17","q":"Apakah label pengiriman ditempel pada posisi yang benar?","div":"Hub Fulfilment","risk":"High","res":"Yes - Monitoring","note":"","pic":"Operator","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"IC4","q":"Apakah barang fresh disimpan pada suhu dan lokasi yang sesuai?","div":"Inventory","risk":"High","res":"No - Monitoring","note":"Ditemukan ketidaksesuaian pada sampel demo. Perlu tindak lanjut PIC dan verifikasi ulang.","pic":"IC Hub","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"IC6","q":"Apakah barang dry disimpan sesuai FEFO?","div":"Inventory","risk":"High","res":"Yes - Monitoring","note":"","pic":"IC Hub","w":"0.5","score":"0","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"IC12","q":"Apakah kualitas barang dry diperiksa saat screening?","div":"Inventory","risk":"Medium","res":"Yes - Monitoring","note":"","pic":"IC Hub","w":"0.35","score":"0.35","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"IC19","q":"Apakah barang dry dikelompokkan sesuai food dan non-food?","div":"Inventory","risk":"High","res":"Yes - Monitoring","note":"","pic":"IC Hub","w":"0.5","score":"0","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"IC21","q":"Apakah bad stock gantung diproses sesuai batas waktu?","div":"Inventory","risk":"High","res":"No - Monitoring","note":"Ditemukan ketidaksesuaian pada sampel demo. Perlu tindak lanjut PIC dan verifikasi ulang.","pic":"IC Hub","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"IC23","q":"Apakah perhitungan kuantitas koli sesuai dengan SO?","div":"Inventory","risk":"Low","res":"Yes - Monitoring","note":"","pic":"IC Hub","w":"0.15","score":"0.15","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"IC24","q":"Apakah putaway dilakukan dengan FEFO dan FIFO yang benar?","div":"Inventory","risk":"Low","res":"Yes - Monitoring","note":"","pic":"IC Hub","w":"0.15","score":"0.15","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"IC27","q":"Apakah putaway menggunakan SLOC yang benar?","div":"Inventory","risk":"High","res":"","note":"Belum diisi pada data demo.","pic":"IC Hub","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"IC29","q":"Apakah screening inbound dilakukan sesuai prosedur?","div":"Inventory","risk":"High","res":"No - Monitoring","note":"Ditemukan ketidaksesuaian pada sampel demo. Perlu tindak lanjut PIC dan verifikasi ulang.","pic":"IC Hub","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"QA1","q":"Apakah penataan koli untuk pengiriman sudah aman dan sejajar?","div":"Inventory","risk":"High","res":"Yes - Monitoring","note":"","pic":"QA Fresh","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"QA2","q":"Apakah barang fresh disimpan pada suhu dan lokasi yang sesuai?","div":"Inventory","risk":"High","res":"Yes - Monitoring","note":"","pic":"QA Fresh","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"QA3","q":"Apakah barang dry disimpan sesuai FEFO?","div":"Inventory","risk":"High","res":"Yes - Monitoring","note":"","pic":"QA Fresh","w":"0.5","score":"0","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"QA5","q":"Apakah kualitas barang dry diperiksa saat screening?","div":"Inventory","risk":"Low","res":"No - Monitoring","note":"Ditemukan ketidaksesuaian pada sampel demo. Perlu tindak lanjut PIC dan verifikasi ulang.","pic":"QA Fresh","w":"0.15","score":"0.15","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"QA8","q":"Apakah barang dry dikelompokkan sesuai food dan non-food?","div":"Inventory","risk":"Low","res":"Yes - Monitoring","note":"","pic":"QA Fresh","w":"0.15","score":"0.15","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"QA9","q":"Apakah bad stock gantung diproses sesuai batas waktu?","div":"Inventory","risk":"Low","res":"Yes - Monitoring","note":"","pic":"QA Fresh","w":"0.15","score":"0.15","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"QA11","q":"Apakah perhitungan kuantitas koli sesuai dengan SO?","div":"Inventory","risk":"Medium","res":"Yes - Monitoring","note":"","pic":"QA Fresh","w":"0.35","score":"0","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"QA12","q":"Apakah putaway dilakukan dengan FEFO dan FIFO yang benar?","div":"Inventory","risk":"High","res":"No - Monitoring","note":"Ditemukan ketidaksesuaian pada sampel demo. Perlu tindak lanjut PIC dan verifikasi ulang.","pic":"QA Fresh","w":"0.5","score":"0","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"QA13","q":"Apakah putaway menggunakan SLOC yang benar?","div":"Inventory","risk":"High","res":"Yes - Monitoring","note":"","pic":"QA Fresh","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"QA15","q":"Apakah screening inbound dilakukan sesuai prosedur?","div":"Inventory","risk":"Medium","res":"Yes - Monitoring","note":"","pic":"QA Fresh","w":"0.35","score":"0.35","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"QA23","q":"Apakah penataan koli untuk pengiriman sudah aman dan sejajar?","div":"Inventory","risk":"Low","res":"","note":"Belum diisi pada data demo.","pic":"QA Fresh","w":"0.15","score":"0.15","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"QA24","q":"Apakah barang fresh disimpan pada suhu dan lokasi yang sesuai?","div":"Inventory","risk":"Low","res":"No - Monitoring","note":"Ditemukan ketidaksesuaian pada sampel demo. Perlu tindak lanjut PIC dan verifikasi ulang.","pic":"QA Fresh","w":"0.15","score":"0.15","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"QA25","q":"Apakah barang dry disimpan sesuai FEFO?","div":"Inventory","risk":"High","res":"Yes - Monitoring","note":"","pic":"QA Fresh","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"QA26","q":"Apakah kualitas barang dry diperiksa saat screening?","div":"Inventory","risk":"High","res":"Tidak Ada Kegiatan","note":"Tidak ada kegiatan pada periode demo.","pic":"QA Fresh","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"QA28","q":"Apakah barang dry dikelompokkan sesuai food dan non-food?","div":"Inventory","risk":"Medium","res":"Yes - Monitoring","note":"","pic":"QA Fresh","w":"0.35","score":"0.35","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"QA29","q":"Apakah bad stock gantung diproses sesuai batas waktu?","div":"Inventory","risk":"Medium","res":"No - Monitoring","note":"Ditemukan ketidaksesuaian pada sampel demo. Perlu tindak lanjut PIC dan verifikasi ulang.","pic":"QA Fresh","w":"0.35","score":"0","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"","q":"Apakah fasilitas kebersihan tersedia dan berfungsi dengan baik?","div":"Facility","risk":"High","res":"Yes - Monitoring","note":"","pic":"SPV HUB","w":"0.5","score":"0","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"","q":"Apakah area kerja bersih dan bebas dari barang yang tidak diperlukan?","div":"Facility","risk":"High","res":"Yes - Monitoring","note":"","pic":"SPV HUB","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"","q":"Apakah area khusus non-halal terpisah dan ditandai dengan jelas?","div":"Facility","risk":"High","res":"Yes - Monitoring","note":"","pic":"SPV HUB","w":"0.5","score":"0","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"","q":"Apakah screening inbound dilakukan sesuai prosedur?","div":"Inventory","risk":"High","res":"No - Monitoring","note":"Ditemukan ketidaksesuaian pada sampel demo. Perlu tindak lanjut PIC dan verifikasi ulang.","pic":"IC & QA","w":"0.5","score":"0","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"","q":"Apakah penataan koli untuk pengiriman sudah aman dan sejajar?","div":"Inventory","risk":"High","res":"Yes - Monitoring","note":"","pic":"IC & QA","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"","q":"Apakah barang fresh disimpan pada suhu dan lokasi yang sesuai?","div":"Inventory","risk":"High","res":"Yes - Monitoring","note":"","pic":"IC & QA","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"","q":"Apakah PIC mengambil SKU yang sesuai dengan pesanan dan memastikan kualitas barang?","div":"Hub Fulfilment","risk":"High","res":"","note":"Belum diisi pada data demo.","pic":"Operator","w":"0.5","score":"0","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"","q":"Apakah proses scan packaging dilakukan sesuai jumlah dan jenis produk?","div":"Hub Fulfilment","risk":"High","res":"No - Monitoring","note":"Ditemukan ketidaksesuaian pada sampel demo. Perlu tindak lanjut PIC dan verifikasi ulang.","pic":"Operator","w":"0.5","score":"0","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"","q":"Apakah packaging yang digunakan sudah sesuai untuk barang sensitif?","div":"Hub Fulfilment","risk":"High","res":"Yes - Monitoring","note":"","pic":"Operator","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"","q":"Apakah urutan packing mengikuti WI dan memisahkan produk sesuai kategori?","div":"Hub Fulfilment","risk":"High","res":"Yes - Monitoring","note":"","pic":"Operator","w":"0.5","score":"0","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"","q":"Apakah proses handover order ke driver berjalan sesuai prosedur?","div":"Hub Fulfilment","risk":"High","res":"Yes - Monitoring","note":"","pic":"Operator","w":"0.5","score":"0","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"","q":"Apakah driver membawa perlengkapan pengantaran dengan lengkap?","div":"Hub Fulfilment","risk":"High","res":"No - Monitoring","note":"Ditemukan ketidaksesuaian pada sampel demo. Perlu tindak lanjut PIC dan verifikasi ulang.","pic":"Driver","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"","q":"Apakah putaway menggunakan SLOC yang benar?","div":"Inventory","risk":"High","res":"Yes - Monitoring","note":"","pic":"IC & QA","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Collective"},{"code":"","q":"Apakah screening inbound dilakukan sesuai prosedur?","div":"Inventory","risk":"High","res":"Yes - Monitoring","note":"","pic":"IC & QA","w":"0.5","score":"0.5","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"","q":"Apakah label pengiriman ditempel pada posisi yang benar?","div":"Hub Fulfilment","risk":"Medium","res":"Yes - Monitoring","note":"","pic":"All Staff","w":"0.35","score":"0","sampling":"10 sampel / kunjungan","proc":"Individual"},{"code":"","q":"Apakah barang fresh disimpan pada suhu dan lokasi yang sesuai?","div":"Inventory","risk":"Medium","res":"No - Monitoring","note":"Ditemukan ketidaksesuaian pada sampel demo. Perlu tindak lanjut PIC dan verifikasi ulang.","pic":"IC & QA","w":"0.35","score":"0.35","sampling":"10 sampel / kunjungan","proc":"Individual"}]};
+</script>
+<script>
+/* Data dummy yang diturunkan dari sheet Audit Compliance November 2026 */
+const SEED = window.SEED;
+
+const state = {
+  view: 'dashboard',
+  role: 'auditor',
+  month: 'November 2026',
+  hub: null,
+  hubTab: 'findings',
+  capa: null,
+  capaTab: 'all',
+  q: '',
+  region: 'all',
+  status: 'all',
+  capaStatus: 'all',
+  capaDiv: 'all',
+  capaQ: '',
+  page: 1,
+  finding: null
+};
+
+const ROLE_META = {
+  auditor: { name: 'Auditor Demo', role: 'SPV Audit Compliance', initials: 'AD' },
+  pic: { name: 'PIC Demo', role: 'SPV Fulfillment - Demo Hub', initials: 'PD' },
+  viewer: { name: 'Viewer Demo', role: 'Region Manager', initials: 'VD' },
+  admin: { name: 'Admin', role: 'Administrator', initials: 'AD' }
+};
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const round = (n, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
+const pct = (n) => n == null ? '—' : round(n, 1).toFixed(1) + '%';
+const initials = (name) => String(name || '?').replace(/[^A-Za-z ]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+const short = (s, n = 88) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1).trim() + '…' : s; };
+
+const RESULT_MAP = { 'Yes - Monitoring': 'Comply', 'No - Monitoring': 'Non-Comply', 'Tidak Ada Kegiatan': 'Tidak Ada Kegiatan' };
+
+const HUBS = SEED.hubs.map((h, i) => {
+  const isDMH = h.c === 'DMH';
+  const audited = isDMH ? true : i % 13 !== 0;
+  const awareness = !audited ? null : isDMH ? 84.6 : round(70 + ((i * 37) % 29), 1);
+  const findings = !audited ? 0 : isDMH ? 13 : 4 + ((i * 7) % 13);
+  const capa = !audited ? 0 : isDMH ? 13 : Math.max(0, Math.round(findings * 0.45));
+  const fs = !audited ? null : isDMH ? 88.2 : round(clamp(awareness + ((i * 13) % 17) - 8, 35, 100), 2);
+  const fi = !audited ? null : isDMH ? 80.5 : round(clamp(awareness + ((i * 7) % 13) - 6, 35, 100), 2);
+  const ff = !audited ? null : isDMH ? 93.1 : round(clamp(awareness + ((i * 11) % 19) - 9, 25, 100), 2);
+  return { ...h, i, audited, awareness, findings, capa, fs, fi, ff,
+    sheetAwareness: isDMH ? 79.4 : null, sheetFs: isDMH ? 86.6 : null,
+    sheetFi: isDMH ? 77.2 : null, sheetFf: isDMH ? 90.8 : null,
+    blankFindings: isDMH ? 4 : 0,
+    naFindings: isDMH ? 1 : 0,
+    date: '28/11/2026', sync: i % 17 === 2 ? '18 min ago' : '2 min ago' };
+});
+
+let nonComplyIndex = 0;
+const CAPA_STATUSES = ['open', 'open', 'resolved', 'closed', 'open', 'resolved', 'closed', 'open', 'resolved', 'open', 'open', 'resolved', 'open', 'closed', 'open'];
+const DMH_FINDINGS = SEED.findings.map((f, idx) => {
+  const result = RESULT_MAP[f.res] || 'Belum diisi';
+  const isNC = result === 'Non-Comply';
+  const capaStatus = isNC ? CAPA_STATUSES[nonComplyIndex++ % CAPA_STATUSES.length] : null;
+  return { ...f, id: 'DMH-' + idx, hub: 'DMH', result, isNC, capaStatus, evidence: isNC ? 2 + (idx % 3) : 0 };
+});
+
+function picFor(div, hub) {
+  if (div === 'Hub Fulfilment') return hub.sf || 'SPV Fulfillment';
+  if (div === 'Inventory') return hub.si || 'SPV Inventory';
+  if (div === 'QA Fresh') return 'SPV Inventory Demo';
+  if (div === 'Facility') return hub.hm && hub.hm !== 'Vacant HM' ? hub.hm : 'HM Demo';
+  return hub.hm && hub.hm !== 'Vacant HM' ? hub.hm : 'HM Demo 2';
+}
+
+const RC_TEXT = 'Petugas belum mengikuti urutan kerja sesuai WI pada shift 1. Pengawasan shift belum konsisten dan briefing pagi belum mencakup perubahan SOP terbaru.';
+const CA_TEXT = 'Briefing ulang SOP dan WI kepada seluruh MP shift 1–3, monitoring sampling 10 invoice per shift selama 2 minggu, dan evaluasi hasilnya oleh SPV.';
+
+const CAPAS = [];
+let demoNc = 0;
+DMH_FINDINGS.filter(f => f.isNC).forEach((f) => {
+  const status = f.capaStatus;
+  const due = ['05 Dec 2026', '12 Dec 2026', '18 Dec 2026', '28 Nov 2026'][demoNc % 4];
+  const id = 'CAPA-2611-DMH-' + (f.code || 'NH' + (demoNc + 1));
+  CAPAS.push({
+    id, findingId: f.id, hub: 'DMH', hubName: 'Demo Hub 01', code: f.code || '—',
+    title: f.q, division: f.div, pic: picFor(f.div, HUBS.find(h => h.c === 'DMH')), status,
+    due, created: '29 Nov 2026',
+    rootCause: status === 'open' ? '' : RC_TEXT,
+    corrective: status === 'open' ? '' : CA_TEXT,
+    evidence: status === 'open' ? 0 : 2,
+    overdue: status === 'open' && due === '28 Nov 2026',
+    resolvedAt: status === 'resolved' || status === 'closed' ? '01 Dec 2026' : null,
+    closedAt: status === 'closed' ? '01 Dec 2026' : null
+  });
+  demoNc++;
+});
+
+const OTHER_POOL = [
+  { code: 'HF3', title: 'PIC melakukan scan packaging tidak sesuai dengan penggunaannya', div: 'Hub Fulfilment' },
+  { code: 'IC4', title: 'Barang dry tidak terletak sesuai FEFO', div: 'Inventory' },
+  { code: 'IC19', title: 'Masih terdapat Bad Stock Gantung Dry lebih dari 5 hari', div: 'Inventory' },
+  { code: 'QA3', title: 'Barang bad stock tidak diletakkan di staging setelah screening', div: 'QA Fresh' },
+  { code: 'QA12', title: 'Masih terdapat Bad Stock Gantung Fresh', div: 'QA Fresh' },
+  { code: 'FAC7', title: 'Consumable dan keranjang berserakan di area ruko tetangga', div: 'Facility' },
+  { code: 'HF10', title: 'Driver mengambil packaging tidak lengkap', div: 'Hub Fulfilment' },
+  { code: 'QA11', title: 'Produk halal ditemukan di SLOC non-halal', div: 'QA Fresh' }
+];
+const OTHER_STATUS = ['open', 'resolved', 'open', 'closed', 'open', 'resolved', 'open', 'open', 'closed', 'resolved', 'open', 'open', 'closed', 'open'];
+
+const POOL_FINDINGS = [
+  { code: 'HF3', q: 'Apakah PIC melakukan scan packaging sesuai dengan penggunaannya?', div: 'Hub Fulfilment', risk: 'Medium', pic: 'Operator', proc: 'Individual', sampling: '40 Invoices / Visit' },
+  { code: 'IC4', q: 'Apakah barang dry terletak sesuai dengan FEFO?', div: 'Inventory', risk: 'High', pic: 'IC Hub', proc: 'Inventory', sampling: '60 SKUs / Visit' },
+  { code: 'IC19', q: 'Apakah masih terdapat Bad Stock Gantung Dry?', div: 'Inventory', risk: 'High', pic: 'IC Hub', proc: 'Outbound', sampling: 'As per visit' },
+  { code: 'QA3', q: 'Apakah PIC meletakkan barang Bad Stock di staging Bad Stock setelah proses ED Sweeper?', div: 'QA Fresh', risk: 'High', pic: 'QA Fresh', proc: 'Screening', sampling: '60 SKUs / Visit' },
+  { code: 'QA12', q: 'Apakah masih terdapat Bad Stock Gantung Fresh?', div: 'QA Fresh', risk: 'High', pic: 'QA Fresh', proc: 'Outbound', sampling: 'As per visit' },
+  { code: 'NH-04', q: 'Meja Packing Non-Halal: tersedia meja khusus, label fisik, dan terpisah dari meja reguler', div: 'Facility', risk: 'High', pic: 'SPV HUB', proc: 'Facility', sampling: 'As per visit' },
+  { code: 'FAC7', q: 'Apakah consumable/keranjang diletakkan di area hub, tidak berserakan?', div: 'Facility', risk: 'Medium', pic: 'Facility', proc: 'Fulfillment', sampling: 'As per visit' },
+  { code: 'HF10', q: 'Apakah driver mengambil packaging dengan lengkap?', div: 'Hub Fulfilment', risk: 'Medium', pic: 'Driver Hub', proc: 'Individual', sampling: '20 Invoices / Visit' }
+];
+
+function findingsForHub(h) {
+  if (!h) return [];
+  if (h.c === 'DMH') return DMH_FINDINGS;
+  const n = 6 + (h.i % 4);
+  return Array.from({ length: n }, (_, k) => {
+    const p = POOL_FINDINGS[k % POOL_FINDINGS.length];
+    const nc = k < Math.min(4, Math.max(2, Math.round(h.findings / 4)));
+    return {
+      ...p, id: h.c + '-' + k, hub: h.c, result: nc ? 'Non-Comply' : 'Comply', isNC: nc,
+      note: nc ? 'Ditemukan ketidaksesuaian saat sampling pada shift 1. Perlu tindak lanjut PIC dan verifikasi ulang.' : '',
+      capaStatus: nc ? (k === 0 ? 'open' : k === 1 ? 'resolved' : 'closed') : null,
+      evidence: nc ? 2 : 0, w: p.risk === 'High' ? '0.5' : p.risk === 'Medium' ? '0.35' : '0.15'
+    };
+  });
+}
+
+HUBS.filter(h => h.c !== 'DMH' && h.audited).slice(0, 14).forEach((h, i) => {
+  const ncFindings = findingsForHub(h).filter(f => f.isNC);
+  if (!ncFindings.length) return;
+  const f = ncFindings[i % ncFindings.length];
+  const status = OTHER_STATUS[i % OTHER_STATUS.length];
+  const due = ['05 Dec 2026', '12 Dec 2026', '28 Nov 2026', '18 Dec 2026'][i % 4];
+  CAPAS.push({
+    id: 'CAPA-2611-' + h.c + '-' + (f.code || 'X') + '-' + (i + 1),
+    findingId: f.id, hub: h.c, hubName: h.n, code: f.code || '—', title: f.q,
+    division: f.div, pic: picFor(f.div, h), status, due, created: '29 Nov 2026',
+    rootCause: status === 'open' ? '' : RC_TEXT, corrective: status === 'open' ? '' : CA_TEXT,
+    evidence: status === 'open' ? 0 : 2, overdue: status === 'open' && due === '28 Nov 2026',
+    resolvedAt: status === 'resolved' || status === 'closed' ? '01 Dec 2026' : null,
+    closedAt: status === 'closed' ? '01 Dec 2026' : null
+  });
+});
+
+function getFinding(id) {
+  if (!id) return null;
+  if (id.startsWith('DMH-')) return DMH_FINDINGS.find(f => f.id === id) || null;
+  const code = id.split('-')[0];
+  const h = HUBS.find(x => x.c === code);
+  return findingsForHub(h).find(f => f.id === id) || null;
+}
+
+function getCapa(id) { return CAPAS.find(c => c.id === id) || null; }
+
+function capaCounts(list = CAPAS) {
+  return {
+    open: list.filter(c => c.status === 'open').length,
+    resolved: list.filter(c => c.status === 'resolved').length,
+    closed: list.filter(c => c.status === 'closed').length,
+    overdue: list.filter(c => c.status === 'open' && c.overdue).length
+  };
+}
+
+function metrics(hubList = HUBS) {
+  const done = hubList.filter(h => h.audited);
+  const avg = round(done.reduce((s, h) => s + h.awareness, 0) / done.length, 1);
+  const totalFindings = hubList.reduce((s, h) => s + h.findings, 0);
+  const counts = capaCounts();
+  return { done: done.length, total: hubList.length, avg, totalFindings, counts };
+}
+
+function regionAverages() {
+  const map = {};
+  HUBS.filter(h => h.audited).forEach(h => { (map[h.r] = map[h.r] || []).push(h.awareness); });
+  return Object.keys(map).sort().map(r => ({ region: r, value: round(map[r].reduce((a, b) => a + b, 0) / map[r].length, 1) }));
+}
+
+function divisionAverages() {
+  const done = HUBS.filter(h => h.audited);
+  return {
+    fulfil: round(done.reduce((s, h) => s + h.fs, 0) / done.length, 1),
+    inventory: round(done.reduce((s, h) => s + h.fi, 0) / done.length, 1),
+    facility: round(done.reduce((s, h) => s + h.ff, 0) / done.length, 1)
+  };
+}
+
+const ICONS = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  clipboard: '<path d="M9 5h6M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1Z"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="m9 14 2 2 4-4"/>',
+  shield: '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/>',
+  arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  arrowLeft: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
+  download: '<path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  external: '<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/>',
+  sync: '<path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M6.1 9a7 7 0 0 1 11.6-2.4L20 9M4 15l2.3 2.4A7 7 0 0 0 17.9 15"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4V8Z"/><circle cx="12" cy="13" r="3.2"/>',
+  check: '<path d="m5 12 4.5 4.5L19 7"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  alert: '<path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5M12 17.5v.5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"/><path d="M14 3v6h6"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  chevronLeft: '<path d="m15 18-6-6 6-6"/>',
+  chevronRight: '<path d="m9 18 6-6-6-6"/>',
+  upload: '<path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  spark: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/>',
+  trend: '<path d="m4 16 5-6 4 3 7-8"/><path d="M15 5h5v5"/>',
+  warning: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/>',
+  lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  dots: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  filter: '<path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z"/>',
+  building: '<path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16"/><path d="M15 9h4a1 1 0 0 1 1 1v11"/><path d="M8 8h3M8 12h3M8 16h3"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+  refresh: '<path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M6.1 9a7 7 0 0 1 11.6-2.4L20 9M4 15l2.3 2.4A7 7 0 0 0 17.9 15"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>'
+};
+
+function icon(name, cls = '') {
+  return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+}
+
+</script>
+<script>
+/* Render dashboard + audit officer */
+function render() {
+  $$('[data-nav]').forEach(el => el.classList.toggle('active', el.dataset.nav === state.view));
+  const meta = ROLE_META[state.role];
+  const crumb = state.view === 'dashboard' ? 'Dashboard'
+    : state.view === 'audit' ? (state.hub ? 'Audit Officer / ' + state.hub : 'Audit Officer')
+    : (state.capa ? 'CAPA / ' + state.capa : 'CAPA');
+  $('#crumb').textContent = crumb;
+  $('#side-name').textContent = meta.name;
+  $('#side-role').textContent = meta.role;
+  $('#side-avatar').textContent = meta.initials;
+  $('#top-avatar').textContent = meta.initials;
+  const own = CAPAS.filter(c => c.pic === ROLE_META.pic.name && c.status !== 'closed').length;
+  $('#capa-badge').textContent = state.role === 'pic' ? own : capaCounts().open;
+  const roleSel = $('#role-select');
+  if (roleSel.value !== state.role) roleSel.value = state.role;
+  const monthSel = $('#month-select');
+  if (monthSel.value !== state.month) monthSel.value = state.month;
+
+  const content = $('#content');
+  if (state.view === 'dashboard') {
+    content.innerHTML = dashboardHTML();
+  } else if (state.view === 'audit') {
+    content.innerHTML = state.hub ? hubDetailHTML(state.hub) : auditHTML();
+    if (!state.hub) bindAuditFilters();
+  } else {
+    content.innerHTML = state.capa ? capaDetailHTML(state.capa) : capaHTML();
+    if (!state.capa) bindCapaFilters();
+  }
+}
+
+function chipResult(r) {
+  if (r === 'Comply') return '<span class="chip green"><i></i>Comply</span>';
+  if (r === 'Non-Comply') return '<span class="chip red"><i></i>Non-Comply</span>';
+  if (r === 'Tidak Ada Kegiatan') return '<span class="chip gray"><i></i>Tidak Ada Kegiatan</span>';
+  if (r === 'Belum diisi') return '<span class="chip gray"><i></i>Belum diisi</span>';
+  return '<span class="chip gray">—</span>';
+}
+function chipCapa(s, overdue) {
+  if (!s) return '<span class="chip gray">Belum ada</span>';
+  if (s === 'open') return '<span class="chip ' + (overdue ? 'red' : 'amber') + '"><i></i>' + (overdue ? 'Overdue' : 'Open') + '</span>';
+  if (s === 'resolved') return '<span class="chip blue"><i></i>Resolved</span>';
+  if (s === 'closed') return '<span class="chip green"><i></i>Closed</span>';
+  return '<span class="chip gray">' + esc(s) + '</span>';
+}
+function barTone(v) { return v >= 90 ? 'green' : v >= 75 ? '' : v >= 60 ? 'amber' : 'red'; }
+function initialsAvatar(name, cls = 'sm') {
+  return '<span class="avatar ' + cls + '">' + esc(initials(name)) + '</span>';
+}
+function personChip(label, name) {
+  const vacant = !name || /vacant/i.test(name);
+  return '<div class="person">' + initialsAvatar(vacant ? '?' : name) + '<div class="p-txt"><b>' + esc(vacant ? 'Vacant' : name) + '</b><span>' + esc(label) + '</span></div></div>';
+}
+
+/* ---------------- Dashboard ---------------- */
+function kpiCard(label, value, delta, tone, foot, iconName, iconTone) {
+  return '<div class="card kpi">' +
+    '<div class="kpi-top"><span class="kpi-label">' + esc(label) + '</span><span class="kpi-icon ' + (iconTone || '') + '">' + icon(iconName) + '</span></div>' +
+    '<div class="kpi-value">' + value + '</div>' +
+    '<div class="kpi-foot"><span class="delta ' + tone + '">' + esc(delta) + '</span><span>' + esc(foot) + '</span></div>' +
+    '</div>';
+}
+
+function dashboardHTML() {
+  const m = metrics();
+  const d = divisionAverages();
+  const counts = m.counts;
+  return '' +
+    '<section class="hero">' +
+      '<div class="hero-copy">' +
+        '<div class="eyebrow">Monthly audit · ' + esc(state.month) + '</div>' +
+        '<h1>Audit Compliance Overview</h1>' +
+        '<p>Ringkasan findings, evidence, dan tindak lanjut CAPA untuk 63 hub demo. Data ditarik otomatis dari sheet audit tiap hub.</p>' +
+      '</div>' +
+      '<div class="hero-actions">' +
+        '<button class="btn light" data-action="export">' + icon('download') + ' Export</button>' +
+        '<button class="btn white" data-action="looker">' + icon('external') + ' Open Looker</button>' +
+      '</div>' +
+    '</section>' +
+    '<div class="readonly-banner" style="margin-top:12px;margin-bottom:0">' + icon('eye') + '<span><b>Demo portofolio:</b> seluruh nama hub, orang, temuan, dan skor di halaman ini adalah fiktif. Di aplikasi asli, area ini menampilkan Looker Studio.</span></div>' +
+    '<div class="kpi-grid">' +
+      kpiCard('Hub teraudit', m.done + '<span style="font-size:15px;color:#7A879C;font-weight:600"> / ' + m.total + '</span>', '+' + (m.total - m.done) + ' pending', 'flat', 'hub belum submit', 'building', '') +
+      kpiCard('Avg awareness', pct(m.avg), '+2.3 pts', 'up', 'vs Oktober', 'trend', 'green') +
+      kpiCard('Total findings', String(m.totalFindings), '+38', 'down', 'bulan ini', 'clipboard', 'amber') +
+      kpiCard('CAPA open', String(counts.open), counts.overdue + ' overdue', 'down', 'perlu tindak lanjut', 'shield', 'violet') +
+    '</div>' +
+    '<div class="dash-grid">' +
+      '<div class="card">' +
+        '<div class="card-head"><div><h3>Awareness trend</h3><p>Rata-rata compliance seluruh hub · 4 bulan terakhir</p></div><span class="chip blue">' + icon('spark') + ' Looker Studio</span></div>' +
+        '<div class="card-body">' + trendSVG(m.avg) + regionBarsHTML() + '</div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="card-head"><div><h3>Division mix</h3><p>Rata-rata per divisi</p></div></div>' +
+        '<div class="card-body">' + donutHTML(d) + bucketHTML() + '</div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="card-head"><div><h3>Bottom 5 hub</h3><p>Perlu perhatian bulan ini</p></div><button class="btn sm ghost" data-action="go-audit">Lihat semua ' + icon('arrowRight') + '</button></div>' +
+        '<div class="table-wrap">' + bottomHubsHTML() + '</div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="card-head"><div><h3>Status CAPA</h3><p>' + counts.open + ' open · ' + counts.resolved + ' menunggu verifikasi · ' + counts.closed + ' closed</p></div><button class="btn sm ghost" data-action="go-capa">Buka CAPA ' + icon('arrowRight') + '</button></div>' +
+        '<div class="card-body">' + capaOverviewHTML(counts) + '</div>' +
+      '</div>' +
+    '</div>';
+}
+
+function trendSVG(avg) {
+  const values = [round(avg - 8.9, 1), round(avg - 6.4, 1), round(avg - 2.3, 1), avg];
+  const xs = [40, 220, 410, 600];
+  const y = (v) => round(175 - (v - 70) / 15 * 120, 1);
+  const pts = values.map((v, i) => [xs[i], y(v)]);
+  const area = 'M40 175 L40 ' + pts[0][1] + ' ' + pts.slice(1).map(p => 'L' + p[0] + ' ' + p[1]).join(' ') + ' L600 175 Z';
+  const line = 'M' + pts.map(p => p.join(' ')).join(' L');
+  const circles = pts.map((p, i) => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4.5" fill="#fff" stroke="#0B5CFF" stroke-width="2.5"/><text x="' + p[0] + '" y="' + (p[1] - 12) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0B1220">' + values[i].toFixed(1) + '</text>').join('');
+  const grid = [[55, '85'],[95, '80'],[135, '75'],[175, '70']].map(g => '<line x1="36" y1="' + g[0] + '" x2="608" y2="' + g[0] + '" stroke="#EDF1F8" stroke-width="1"/><text x="8" y="' + (g[0] + 4) + '" font-size="9" fill="#A2AEBF">' + g[1] + '</text>').join('');
+  const labels = ['Agu', 'Sep', 'Okt', 'Nov'].map((l, i) => '<text x="' + xs[i] + '" y="198" text-anchor="middle" font-size="10" fill="#8B97AA">' + l + '</text>').join('');
+  return '<svg class="trend-svg" viewBox="0 0 640 210" preserveAspectRatio="none">' +
+    '<defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0B5CFF" stop-opacity=".28"/><stop offset="100%" stop-color="#0B5CFF" stop-opacity="0"/></linearGradient></defs>' +
+    grid + '<path d="' + area + '" fill="url(#areaGrad)"/><path d="' + line + '" fill="none" stroke="#0B5CFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' + circles + labels + '</svg>';
+}
+
+function regionBarsHTML() {
+  const rows = regionAverages();
+  return '<div style="margin-top:16px;padding-top:14px;border-top:1px solid #EFF3F9">' +
+    '<div style="font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#8B97AA;font-weight:750;margin-bottom:10px">Awareness by region</div>' +
+    '<div class="bars">' + rows.map(r => {
+      const tone = barTone(r.value);
+      return '<div class="bar-row"><span class="name">' + esc(r.region) + '</span><div class="bar"><i class="' + tone + '" style="width:' + clamp(r.value, 0, 100) + '%"></i></div><span class="val">' + pct(r.value) + '</span></div>';
+    }).join('') + '</div></div>';
+}
+
+function donutHTML(d) {
+  const overall = round((d.fulfil + d.inventory + d.facility) / 3, 1);
+  const style = 'background:conic-gradient(#0B5CFF 0 ' + overall + '%,#EDF1F8 ' + overall + '% 100%)';
+  return '<div class="donut-wrap"><div class="donut" style="' + style + '"><div class="donut-center"><strong>' + pct(overall) + '</strong><span>overall</span></div></div>' +
+    '<div class="legend">' +
+      '<div class="legend-row"><i style="background:#0B5CFF"></i>Hub Fulfilment<b>' + pct(d.fulfil) + '</b></div>' +
+      '<div class="legend-row"><i style="background:#22B8CF"></i>Inventory<b>' + pct(d.inventory) + '</b></div>' +
+      '<div class="legend-row"><i style="background:#8B5CF6"></i>Facility<b>' + pct(d.facility) + '</b></div>' +
+      '<div class="small muted" style="margin-top:2px">Rata-rata sederhana dari tiga divisi</div>' +
+    '</div></div>';
+}
+
+function bucketHTML() {
+  const done = HUBS.filter(h => h.audited);
+  const buckets = [
+    { label: 'Di bawah 75%', count: done.filter(h => h.awareness < 75).length, color: '#D92D20' },
+    { label: '75–89%', count: done.filter(h => h.awareness >= 75 && h.awareness < 90).length, color: '#F79009' },
+    { label: '≥ 90%', count: done.filter(h => h.awareness >= 90).length, color: '#12B76A' }
+  ];
+  return '<div style="margin-top:20px;padding-top:16px;border-top:1px solid #EFF3F9">' +
+    '<div class="section-label" style="margin-top:0">Distribusi ' + done.length + ' hub teraudit</div>' +
+    '<div style="display:flex;flex-direction:column;gap:10px">' + buckets.map(b =>
+      '<div style="display:flex;align-items:center;gap:8px;font-size:10.5px;color:#53617A">' +
+        '<i style="width:7px;height:7px;border-radius:2px;background:' + b.color + ';flex:0 0 auto"></i>' +
+        '<span style="width:116px;flex:0 0 auto">' + b.label + '</span>' +
+        '<div style="flex:1;height:5px;background:#EFF3F9;border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:' + round(b.count / done.length * 100, 1) + '%;background:' + b.color + ';border-radius:99px"></i></div>' +
+        '<b style="width:48px;text-align:right;color:#0B1220;font-variant-numeric:tabular-nums">' + b.count + ' hub</b>' +
+      '</div>').join('') + '</div>' +
+    '<div style="margin-top:14px;padding:9px 11px;background:#F8FAFD;border:1px solid #EFF3F9;border-radius:8px;font-size:9.5px;line-height:1.5;color:#7A879C">Skor divisi = total final score ÷ total weight. Bobot High 0.5 · Medium 0.35 · Low 0.15.</div>' +
+    '</div>';
+}
+
+function bottomHubsHTML() {
+  const list = HUBS.filter(h => h.audited).sort((a, b) => a.awareness - b.awareness).slice(0, 5);
+  return '<table><tbody>' + list.map(h =>
+    '<tr class="clickable" data-hub="' + h.c + '"><td><div class="cell-hub"><span class="hub-code">' + h.c + '</span><span class="hub-name"><b>' + esc(h.n) + '</b><span>' + esc(h.r) + '</span></span></div></td>' +
+    '<td class="mono" style="font-size:11px;color:#0B1220;font-weight:700">' + pct(h.awareness) + '</td>' +
+    '<td style="text-align:right"><span class="chip ' + (h.capa > 5 ? 'red' : 'amber') + '">' + h.capa + ' CAPA</span></td>' +
+    '<td><span class="row-arrow">' + icon('chevronRight') + '</span></td></tr>'
+  ).join('') + '</tbody></table>';
+}
+
+function capaOverviewHTML(counts) {
+  const total = counts.open + counts.resolved + counts.closed || 1;
+  const o = round(counts.open / total * 100, 1);
+  const r = round(counts.resolved / total * 100, 1);
+  const c = 100 - o - r;
+  const recent = CAPAS.filter(x => x.status === 'open').slice(0, 3);
+  return '<div style="height:8px;border-radius:99px;overflow:hidden;display:flex;background:#EDF1F8;margin-bottom:14px">' +
+    '<i style="width:' + o + '%;background:#F79009;display:block"></i><i style="width:' + r + '%;background:#2C7BFF;display:block"></i><i style="width:' + c + '%;background:#12B76A;display:block"></i></div>' +
+    '<div style="display:flex;gap:14px;font-size:10.5px;color:#7A879C;margin-bottom:14px">' +
+      '<span><i style="display:inline-block;width:7px;height:7px;border-radius:2px;background:#F79009;margin-right:4px"></i>Open <b style="color:#0B1220">' + counts.open + '</b></span>' +
+      '<span><i style="display:inline-block;width:7px;height:7px;border-radius:2px;background:#2C7BFF;margin-right:4px"></i>Resolved <b style="color:#0B1220">' + counts.resolved + '</b></span>' +
+      '<span><i style="display:inline-block;width:7px;height:7px;border-radius:2px;background:#12B76A;margin-right:4px"></i>Closed <b style="color:#0B1220">' + counts.closed + '</b></span>' +
+    '</div>' +
+    '<div style="display:flex;flex-direction:column;gap:8px">' + recent.map(c2 =>
+      '<div class="capa-box" style="margin:0;padding:9px 11px"><div class="capa-box-top"><b style="font-size:11px">' + esc(c2.hub) + ' · ' + esc(c2.code) + '</b>' + chipCapa(c2.status, c2.overdue) + '</div><p style="font-size:10px">' + esc(short(c2.title, 64)) + '</p></div>'
+    ).join('') + '</div>';
+}
+
+/* ---------------- Audit Officer ---------------- */
+function filteredHubs() {
+  return HUBS.filter(h => {
+    if (state.role === 'pic' && h.c !== 'DMH') return false;
+    if (state.region !== 'all' && h.r !== state.region) return false;
+    if (state.status === 'done' && !h.audited) return false;
+    if (state.status === 'pending' && h.audited) return false;
+    if (state.q) {
+      const q = state.q.toLowerCase();
+      if (!(h.c + ' ' + h.n + ' ' + h.rm + ' ' + h.sf + ' ' + h.si).toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function auditHTML() {
+  const pic = state.role === 'pic';
+  const scoped = pic ? HUBS.filter(h => h.c === 'DMH') : HUBS;
+  const m = metrics(scoped);
+  if (pic) m.counts = capaCounts(CAPAS.filter(c => c.pic === ROLE_META.pic.name));
+  const regions = [...new Set(scoped.map(h => h.r))].sort();
+  return '' +
+    '<div class="page-head"><div><h1>' + (pic ? 'Hub Findings' : 'Audit Officer') + '</h1><p>' + (pic
+      ? 'Findings dan evidence hub demo bulan ini. Kamu hanya dapat melihat hub yang menjadi tanggung jawabmu.'
+      : 'Review findings dan evidence hasil audit manpower per hub. Data mengikuti sheet Template Monthly dan Summary Visit.') + '</p></div>' +
+      '<div class="head-actions"><button class="btn" data-action="sync">' + icon('sync') + ' Sync now</button><button class="btn primary" data-action="go-capa">' + icon('shield') + ' ' + (pic ? 'My CAPA' : 'Lihat CAPA') + '</button></div></div>' +
+    '<div class="mini-kpis">' +
+      '<div class="mini-kpi"><span class="mk-icon">' + icon('building') + '</span><div><b>' + m.total + '</b><span>Total hub</span></div></div>' +
+      '<div class="mini-kpi"><span class="mk-icon green">' + icon('check') + '</span><div><b>' + m.done + '</b><span>Sudah audit</span></div></div>' +
+      '<div class="mini-kpi"><span class="mk-icon amber">' + icon('clipboard') + '</span><div><b>' + m.totalFindings + '</b><span>Findings bulan ini</span></div></div>' +
+      '<div class="mini-kpi"><span class="mk-icon violet">' + icon('shield') + '</span><div><b>' + m.counts.open + '</b><span>CAPA open</span></div></div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="filter-bar">' +
+        '<div class="search">' + icon('search') + '<input id="hub-q" placeholder="Cari hub, kode, RM, atau SPV…" value="' + esc(state.q) + '"></div>' +
+        '<select class="select" id="hub-region"><option value="all">Semua region</option>' + regions.map(r => '<option value="' + esc(r) + '"' + (state.region === r ? ' selected' : '') + '>' + esc(r) + '</option>').join('') + '</select>' +
+        '<select class="select" id="hub-status"><option value="all">Semua status</option><option value="done"' + (state.status === 'done' ? ' selected' : '') + '>Sudah audit</option><option value="pending"' + (state.status === 'pending' ? ' selected' : '') + '>Pending</option></select>' +
+      '</div>' +
+      '<div id="hub-table">' + auditTableHTML() + '</div>' +
+    '</div>';
+}
+
+function auditTableHTML() {
+  const list = filteredHubs();
+  const per = 12;
+  const pages = Math.max(1, Math.ceil(list.length / per));
+  const page = Math.min(state.page, pages);
+  const rows = list.slice((page - 1) * per, page * per);
+  const body = rows.length ? rows.map(h =>
+    '<tr class="clickable" data-hub="' + h.c + '">' +
+      '<td><div class="cell-hub"><span class="hub-code">' + h.c + '</span><span class="hub-name"><b>' + esc(h.n) + '</b><span>' + esc(h.rm) + '</span></span></div></td>' +
+      '<td>' + esc(h.r) + '</td>' +
+      '<td>' + (h.audited ? '<span class="chip green"><i></i>Audited</span>' : '<span class="chip gray"><i></i>Pending</span>') + '</td>' +
+      '<td>' + (h.audited ? '<div class="score-cell" title="' + (h.sheetAwareness != null ? 'Skor audited; skor Sheet ' + pct(h.sheetAwareness) : 'Awareness') + '"><strong>' + pct(h.awareness) + '</strong><div class="bar"><i class="' + barTone(h.awareness) + '" style="width:' + h.awareness + '%"></i></div></div>' : '<span class="muted">—</span>') + '</td>' +
+      '<td class="mono" style="font-weight:650;color:#0B1220">' + (h.audited ? h.findings : '—') + '</td>' +
+      '<td>' + (h.capa ? '<span class="chip ' + (h.capa > 5 ? 'red' : 'amber') + '">' + h.capa + '</span>' : '<span class="muted">0</span>') + '</td>' +
+      '<td class="muted" style="font-size:10.5px">' + esc(h.sync) + '</td>' +
+      '<td><span class="row-arrow">' + icon('chevronRight') + '</span></td>' +
+    '</tr>'
+  ).join('') : '<tr><td colspan="8"><div class="empty">' + icon('search') + '<b>Tidak ada hub yang cocok</b><span>Coba ubah kata kunci atau filter.</span></div></td></tr>';
+
+  const pager = Array.from({ length: pages }, (_, i) => i + 1).map(n =>
+    '<button class="' + (n === page ? 'on' : '') + '" data-page="' + n + '">' + n + '</button>'
+  ).join('');
+  return '<div class="table-wrap"><table><thead><tr><th>Hub</th><th>Region</th><th>Status</th><th>Awareness</th><th>Findings</th><th>CAPA</th><th>Sync</th><th></th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+    '<div class="table-foot"><span id="hub-count">Menampilkan ' + (rows.length ? (page - 1) * per + 1 : 0) + '–' + Math.min(page * per, list.length) + ' dari ' + list.length + ' hub</span><div class="pager"><button data-page="' + (page - 1) + '" ' + (page === 1 ? 'disabled' : '') + '>' + icon('chevronLeft') + '</button>' + pager + '<button data-page="' + (page + 1) + '" ' + (page === pages ? 'disabled' : '') + '>' + icon('chevronRight') + '</button></div></div>';
+}
+
+function bindAuditFilters() {
+  const q = $('#hub-q');
+  if (q) q.oninput = () => { state.q = q.value; state.page = 1; refreshHubTable(); };
+  const r = $('#hub-region');
+  if (r) r.onchange = () => { state.region = r.value; state.page = 1; refreshHubTable(); };
+  const s = $('#hub-status');
+  if (s) s.onchange = () => { state.status = s.value; state.page = 1; refreshHubTable(); };
+}
+function refreshHubTable() {
+  const el = $('#hub-table');
+  if (el) el.innerHTML = auditTableHTML();
+}
+
+/* ---------------- Hub detail ---------------- */
+function hubDetailHTML(code) {
+  const h = HUBS.find(x => x.c === code);
+  if (!h) return '<div class="empty"><b>Hub tidak ditemukan</b></div>';
+  const f = findingsForHub(h);
+  const nc = f.filter(x => x.isNC).length;
+  const evidence = f.filter(x => x.evidence > 0);
+  let body = '';
+  if (state.hubTab === 'evidence') {
+    body = '<div class="card-body">' + (evidence.length ? evidenceGridHTML(evidence.map(x => ({ cap: x.code || 'Tanpa kode', sub: short(x.q, 52), annot: x.id.endsWith('0'), kind: 'hub' })), 3, { title: h.n, sub: h.c + ' · Evidence hub' }) : emptyHTML('camera', 'Belum ada evidence', 'Evidence akan muncul setelah TL mengunggah foto ke folder findings.')) + '</div>';
+  } else if (state.hubTab === 'summary') {
+    body = summaryHTML(h);
+  } else {
+    body = findingsTableHTML(f);
+  }
+  return '<button class="back" data-action="back-audit">' + icon('arrowLeft') + ' Kembali ke daftar hub</button>' +
+    '<div class="card hub-hero"><div class="hub-title"><div class="hub-badge">' + h.c + '</div><div><h1>' + esc(h.n) + '</h1>' +
+      '<div class="hub-meta"><span class="mono">' + h.c + '</span><i class="dotsep"></i><span>' + esc(h.r) + '</span><i class="dotsep"></i><span>Audit ' + esc(h.date) + '</span><i class="dotsep"></i>' + (h.audited ? '<span class="chip green"><i></i>Check-in</span>' : '<span class="chip gray"><i></i>Pending</span>') + '</div>' +
+      '<div class="people" style="margin-top:13px">' + personChip('RM', h.rm) + personChip('HM', h.hm) + personChip('SPV Fulfilment', h.sf) + personChip('SPV Inventory', h.si) + personChip('Team Leader', h.tl) + '</div>' +
+    '</div></div>' +
+    '<div style="display:flex;gap:8px"><button class="btn sm" data-action="sync">' + icon('sync') + ' Sync</button><button class="btn sm" data-action="doc">' + icon('external') + ' Buka sheet</button></div></div>' +
+    scoreStripHTML(h) +
+    '<div class="tabs">' +
+      '<button class="tab ' + (state.hubTab === 'findings' ? 'active' : '') + '" data-hub-tab="findings">Findings <span class="count">' + f.length + '</span></button>' +
+      '<button class="tab ' + (state.hubTab === 'evidence' ? 'active' : '') + '" data-hub-tab="evidence">Evidence <span class="count">' + evidence.length + '</span></button>' +
+      '<button class="tab ' + (state.hubTab === 'summary' ? 'active' : '') + '" data-hub-tab="summary">Summary</button>' +
+    '</div>' +
+    '<div class="card tab-card">' + body + '</div>';
+}
+
+function scoreStripHTML(h) {
+  const divs = [
+    ['Hub Fulfilment', h.fs, h.sheetFs], ['Inventory', h.fi, h.sheetFi], ['Facility', h.ff, h.sheetFf]
+  ];
+  const overallNote = h.sheetAwareness != null
+    ? '<div class="sc-note">Audited · Sheet ' + pct(h.sheetAwareness) + ' · ' + h.blankFindings + ' kosong' + (h.naFindings ? ' · ' + h.naFindings + ' N/A' : '') + '</div>'
+    : '';
+  return '<div class="score-strip">' +
+    '<div class="score-card overall"><div class="sc-top"><span>Overall awareness</span>' + (h.awareness >= 100 ? '<span class="chip green">Achieve</span>' : '<span class="chip red">Not achieve</span>') + '</div><div class="sc-val">' + pct(h.awareness) + '</div><div class="bar"><i class="' + barTone(h.awareness) + '" style="width:' + h.awareness + '%"></i></div>' + overallNote + '</div>' +
+    divs.map(d => '<div class="score-card"><div class="sc-top"><span>' + d[0] + '</span></div><div class="sc-val" style="font-size:20px">' + pct(d[1]) + '</div><div class="bar"><i class="' + barTone(d[1]) + '" style="width:' + d[1] + '%"></i></div>' + (d[2] != null && d[2] !== d[1] ? '<div class="sc-note">Sheet ' + pct(d[2]) + '</div>' : '') + '</div>').join('') +
+    '</div>';
+}
+
+function findingsTableHTML(f) {
+  if (!f.length) return emptyHTML('clipboard', 'Belum ada findings', 'Checklist akan muncul setelah sheet hub disinkronkan.');
+  const blank = f.filter(x => x.result === 'Belum diisi').length;
+  const scoreHub = f.length ? HUBS.find(x => x.c === f[0].hub) : null;
+  return '<div class="subhead"><div><h3>Findings checklist</h3><p>' + f.filter(x => x.isNC).length + ' Non-Comply · ' + f.filter(x => x.result === 'Comply').length + ' Comply · ' + f.filter(x => x.result === 'Tidak Ada Kegiatan').length + ' tidak ada kegiatan' + (blank ? ' · ' + blank + ' belum diisi' : '') + '</p></div><span class="chip gray">' + f.length + ' klausul</span></div>' +
+    (blank ? '<div class="readonly-banner" style="margin:0 0 14px">' + icon('warning') + '<span><b>Catatan data:</b> skor di atas dihitung ulang tanpa ' + blank + ' klausul kosong' + (scoreHub && scoreHub.naFindings ? ' dan ' + scoreHub.naFindings + ' Tidak Ada Kegiatan' : '') + '. Skor resmi Sheet ' + pct(scoreHub && scoreHub.sheetAwareness) + ' karena formula Sheet menghitung baris kosong sebagai comply.</span></div>' : '') +
+    '<div class="table-wrap" style="max-height:560px"><table><thead><tr><th>Kode</th><th>Klausul</th><th>Divisi</th><th>Hasil</th><th>PIC</th><th>CAPA</th><th></th></tr></thead><tbody>' +
+    f.map(x => {
+      const capa = CAPAS.find(c => c.findingId === x.id);
+      return '<tr class="clickable" data-finding="' + x.id + '">' +
+        '<td>' + (x.code ? '<span class="mono" style="font-size:10px;font-weight:750;color:#0B4FD8">' + esc(x.code) + '</span>' : '<span class="muted small">—</span>') + '</td>' +
+        '<td><span style="color:#0B1220;font-weight:550">' + esc(short(x.q, 92)) + '</span></td>' +
+        '<td style="white-space:nowrap">' + esc(x.div) + '</td>' +
+        '<td>' + chipResult(x.result) + '</td>' +
+        '<td style="white-space:nowrap">' + esc(x.pic) + '</td>' +
+        '<td>' + (x.isNC ? chipCapa(capa ? capa.status : null, capa && capa.overdue) : '<span class="muted">—</span>') + '</td>' +
+        '<td><span class="row-arrow">' + icon('eye') + '</span></td>' +
+      '</tr>';
+    }).join('') + '</tbody></table></div>';
+}
+
+function evidenceGridHTML(items, cols = 3, ctx = {}) {
+  return '<div class="evidence-grid' + (cols === 2 ? ' two' : '') + '"' +
+    (ctx.title ? ' data-evidence-title="' + esc(ctx.title) + '"' : '') +
+    (ctx.sub ? ' data-evidence-sub="' + esc(ctx.sub) + '"' : '') + '>' + items.map(it =>
+    '<div class="evidence" role="button" tabindex="0" data-action="preview-evidence" data-cap="' + esc(it.cap) + '" data-sub="' + esc(it.sub || '') + '" data-annot="' + (it.annot ? '1' : '0') + '" data-kind="' + esc(it.kind || 'finding') + '">' +
+      '<span class="tag">EVIDENCE</span>' + (it.annot ? '<span class="annot"></span>' : '') +
+      '<span class="cam">' + icon('camera') + '</span>' +
+      '<span class="cap"><b>' + esc(it.cap) + '</b><span>' + esc(it.sub || '') + '</span></span>' +
+      '<span class="zoom">' + icon('search') + '</span></div>'
+  ).join('') + '</div>';
+}
+
+/* ---------------- evidence lightbox ---------------- */
+const lightboxState = { items: [], index: 0, title: 'Evidence', sub: '', kind: 'finding' };
+
+function openEvidencePreview(card) {
+  const grid = card.closest('.evidence-grid');
+  const cards = grid ? $$('.evidence', grid) : [card];
+  if (!cards.length) return;
+  lightboxState.items = cards.map(c => ({
+    cap: c.dataset.cap || 'Evidence',
+    sub: c.dataset.sub || '',
+    annot: c.dataset.annot === '1',
+    kind: c.dataset.kind || 'finding'
+  }));
+  lightboxState.index = Math.max(0, cards.indexOf(card));
+  lightboxState.title = (grid && grid.dataset.evidenceTitle) || (lightboxState.items[0].kind === 'capa' ? 'Evidence perbaikan CAPA' : 'Evidence temuan');
+  lightboxState.sub = (grid && grid.dataset.evidenceSub) || '';
+  lightboxState.kind = lightboxState.items[0].kind;
+  renderLightbox();
+  const el = $('#lightbox');
+  if (!el) return;
+  el.classList.add('open');
+  el.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLightbox() {
+  const el = $('#lightbox');
+  if (!el) return;
+  el.classList.remove('open');
+  el.setAttribute('aria-hidden', 'true');
+  const drawer = $('#drawer');
+  if (!drawer || !drawer.classList.contains('open')) document.body.style.overflow = '';
+}
+
+function moveLightbox(step) {
+  if (!lightboxState.items.length) return;
+  lightboxState.index = (lightboxState.index + step + lightboxState.items.length) % lightboxState.items.length;
+  renderLightbox();
+}
+
+function setLightboxIndex(index) {
+  if (!lightboxState.items.length) return;
+  lightboxState.index = Math.max(0, Math.min(lightboxState.items.length - 1, index));
+  renderLightbox();
+}
+
+function renderLightbox() {
+  const item = lightboxState.items[lightboxState.index];
+  if (!item) return;
+  const total = lightboxState.items.length;
+  const title = $('#lb-title');
+  const sub = $('#lb-sub');
+  const photo = $('#lb-photo');
+  const annot = $('#lb-annot');
+  if (!title || !photo) return;
+  title.textContent = lightboxState.title;
+  sub.textContent = lightboxState.sub || (item.kind === 'capa' ? 'Evidence perbaikan · storage privat' : 'Folder findings hub · Drive');
+  $('#lb-cap').textContent = item.cap;
+  $('#lb-desc').textContent = (item.sub || 'Evidence lapangan') + ' · ' + (lightboxState.index + 1) + ' dari ' + total;
+  photo.dataset.tone = String(lightboxState.index % 3);
+  photo.classList.toggle('has-annot', !!item.annot);
+  annot.style.display = item.annot ? '' : 'none';
+  $('#lb-thumbs').innerHTML = lightboxState.items.map((it, i) =>
+    '<button class="lb-thumb' + (i === lightboxState.index ? ' active' : '') + '" data-action="lb-go" data-index="' + i + '" data-tone="' + (i % 3) + '" aria-label="Lihat ' + esc(it.cap) + '">' +
+      '<span class="thumb-scene"></span><span class="thumb-cap">' + esc(it.cap) + '</span></button>'
+  ).join('');
+  const prev = $('[data-action="lb-prev"]');
+  const next = $('[data-action="lb-next"]');
+  if (prev) prev.disabled = total < 2;
+  if (next) next.disabled = total < 2;
+}
+
+function summaryHTML(h) {
+  const rows = [
+    ['Tanggal audit', h.date], ['Shift', 'Shift 1 · 10:00'], ['Check-in', h.audited ? '28 Nov 2026 · 16:42' : 'Belum check-in'],
+    ['Sumber data', 'Template Summary Visit'], ['Terakhir sync', h.sync], ['Dokumen findings', 'Google Drive folder']
+  ];
+  return '<div class="card-body"><div style="display:grid;grid-template-columns:1.1fr .9fr;gap:22px">' +
+    '<div><div class="section-label" style="margin-top:0">Informasi audit</div><div class="meta-grid" style="grid-template-columns:1fr 1fr;margin-top:0">' + rows.map(r => '<div class="meta-item"><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>').join('') + '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm" data-action="doc">' + icon('external') + ' Buka sheet hub</button><button class="btn sm" data-action="doc">' + icon('file') + ' Folder evidence</button></div></div>' +
+    '<div><div class="section-label" style="margin-top:0">Skor per divisi</div>' +
+      '<table><tbody>' +
+        [['Hub Fulfilment', h.fs, h.sheetFs], ['Inventory', h.fi, h.sheetFi], ['Facility', h.ff, h.sheetFf]].map(d => '<tr><td style="padding-left:0;color:#0B1220;font-weight:600">' + d[0] + '</td><td style="text-align:right;font-weight:700;color:#0B1220">' + pct(d[1]) + (d[2] != null && d[2] !== d[1] ? '<div class="sc-note">Sheet ' + pct(d[2]) + '</div>' : '') + '</td><td style="width:110px"><div class="bar"><i class="' + barTone(d[1]) + '" style="width:' + d[1] + '%"></i></div></td><td style="text-align:right">' + (d[1] >= 100 ? '<span class="chip green">Achieve</span>' : '<span class="chip red">Not achieve</span>') + '</td></tr>').join('') +
+      '</tbody></table>' +
+      '<div class="status-hint open" style="margin-top:12px">' + icon('warning') + '<span>Ambang <b>Achieve</b> diasumsikan 100%. Angka ini masih perlu dikonfirmasi ke pemilik proses.</span></div>' +
+    '</div></div></div>';
+}
+
+function emptyHTML(iconName, title, sub) {
+  return '<div class="empty">' + icon(iconName) + '<b>' + title + '</b><span>' + sub + '</span></div>';
+}
+
+</script>
+<script>
+/* CAPA list, detail, finding drawer */
+
+const CAPA_STATUS_LABEL = { open: 'Open', resolved: 'Resolved', closed: 'Closed' };
+const CAPA_DIVISIONS = ['Hub Fulfilment', 'Inventory', 'QA Fresh', 'Facility', 'Middle Mile'];
+
+function capasForRole() {
+  if (state.role === 'pic') return CAPAS.filter(c => c.pic === ROLE_META.pic.name);
+  return CAPAS.slice();
+}
+
+function filteredCapas() {
+  const q = (state.capaQ || '').toLowerCase();
+  return capasForRole().filter(c => {
+    if (state.capaStatus === 'overdue' && !(c.status === 'open' && c.overdue)) return false;
+    if (state.capaStatus !== 'all' && state.capaStatus !== 'overdue' && c.status !== state.capaStatus) return false;
+    if (state.capaDiv !== 'all' && c.division !== state.capaDiv) return false;
+    if (q && !(c.id + ' ' + c.hub + ' ' + c.hubName + ' ' + c.code + ' ' + c.title + ' ' + c.pic).toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a, b) => {
+    if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
+    const rank = { open: 0, resolved: 1, closed: 2 };
+    if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
+    return a.hub.localeCompare(b.hub);
+  });
+}
+
+function miniKpi(iconName, tone, value, label) {
+  return '<div class="mini-kpi"><span class="mk-icon ' + tone + '">' + icon(iconName) + '</span><div><b>' + value + '</b><span>' + esc(label) + '</span></div></div>';
+}
+
+function capaHTML() {
+  const all = capasForRole();
+  const counts = capaCounts(all);
+  const isPic = state.role === 'pic';
+  const isAuditor = state.role === 'auditor' || state.role === 'admin';
+  const list = filteredCapas();
+  return '' +
+    '<div class="page-head">' +
+      '<div><h1>' + (isPic ? 'My CAPA' : 'CAPA') + '</h1>' +
+      '<p>' + (isPic
+        ? 'Temuan Non-Comply yang menjadi tanggung jawab kamu. Isi root cause, corrective action, dan evidence, lalu kirim untuk diverifikasi auditor.'
+        : 'Corrective & Preventive Action dari seluruh hub. Pantau yang belum diisi PIC, menunggu verifikasi, dan sudah ditutup auditor.') + '</p></div>' +
+      '<div class="head-actions">' +
+        (isAuditor ? '<button class="btn" data-action="sync">' + icon('sync') + ' Sync now</button><button class="btn" data-action="export">' + icon('download') + ' Export</button>' : '') +
+        '<button class="btn primary" data-action="go-audit">' + icon('clipboard') + ' Lihat findings</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="mini-kpis">' +
+      miniKpi('clock', 'amber', counts.open, 'Open · belum lengkap') +
+      miniKpi('shield', '', counts.resolved, 'Menunggu verifikasi') +
+      miniKpi('check', 'green', counts.closed, 'Closed oleh auditor') +
+      miniKpi('warning', 'violet', counts.overdue, 'Overdue') +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="filter-bar">' +
+        '<div class="search">' + icon('search') + '<input id="capa-q" placeholder="Cari CAPA, hub, klausul, atau PIC…" value="' + esc(state.capaQ || '') + '"></div>' +
+        '<select class="select" id="capa-status">' +
+          [['all', 'Semua status'], ['open', 'Open'], ['overdue', 'Overdue'], ['resolved', 'Menunggu verifikasi'], ['closed', 'Closed']]
+            .map(o => '<option value="' + o[0] + '"' + (state.capaStatus === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
+        '</select>' +
+        '<select class="select" id="capa-div">' +
+          '<option value="all">Semua divisi</option>' +
+          CAPA_DIVISIONS.map(d => '<option value="' + esc(d) + '"' + (state.capaDiv === d ? ' selected' : '') + '>' + esc(d) + '</option>').join('') +
+        '</select>' +
+        '<span class="filter-meta" id="capa-count">' + list.length + ' CAPA</span>' +
+      '</div>' +
+      '<div id="capa-table">' + capaTableHTML(list) + '</div>' +
+    '</div>';
+}
+
+function capaTableHTML(list) {
+  if (!list.length) {
+    return '<div class="empty">' + icon('shield') + '<b>Tidak ada CAPA yang cocok</b><span>Coba ubah filter atau kata kunci.</span></div>';
+  }
+  const isPic = state.role === 'pic';
+  const rows = list.map(c => {
+    const overdue = c.status === 'open' && c.overdue;
+    return '<tr class="clickable" data-capa="' + esc(c.id) + '">' +
+      '<td><div style="display:flex;flex-direction:column;gap:2px;max-width:430px">' +
+        '<div style="display:flex;align-items:center;gap:7px"><span class="mono" style="font-size:9.5px;color:#0B4FD8;font-weight:750">' + esc(c.code || '—') + '</span>' +
+        '<span style="font-size:10px;color:#98A5B8">' + esc(c.id) + '</span></div>' +
+        '<span style="color:#0B1220;font-weight:600;font-size:11.5px;line-height:1.35">' + esc(short(c.title, 96)) + '</span>' +
+      '</div></td>' +
+      '<td><div class="cell-hub"><span class="hub-code">' + esc(c.hub) + '</span><span class="hub-name"><b>' + esc(c.hubName) + '</b><span>' + esc(c.division) + '</span></span></div></td>' +
+      (isPic ? '' : '<td style="white-space:nowrap">' + esc(c.pic) + '</td>') +
+      '<td style="white-space:nowrap"><span style="color:' + (overdue ? '#D92D20' : '#43516A') + ';font-weight:' + (overdue ? '700' : '550') + '">' + esc(c.due) + '</span></td>' +
+      '<td>' + chipCapa(c.status, overdue) + '</td>' +
+      '<td><span class="row-arrow">' + icon('chevronRight') + '</span></td>' +
+    '</tr>';
+  }).join('');
+  return '<div class="table-wrap" style="max-height:600px"><table><thead><tr>' +
+    '<th>CAPA & temuan</th><th>Hub / divisi</th>' + (isPic ? '' : '<th>PIC</th>') +
+    '<th>Due date</th><th>Status</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<div class="table-foot"><span>Menampilkan ' + list.length + ' CAPA' + (state.role === 'pic' ? ' milik ' + esc(ROLE_META.pic.name) : '') + '</span>' +
+    '<span class="small">' + (state.role === 'pic' ? 'Data tersinkron dari sheet hub' : 'Urut: overdue, open, menunggu verifikasi, closed') + '</span></div>';
+}
+
+function refreshCapaTable() {
+  const list = filteredCapas();
+  const table = $('#capa-table');
+  if (table) table.innerHTML = capaTableHTML(list);
+  const count = $('#capa-count');
+  if (count) count.textContent = list.length + ' CAPA';
+}
+
+function bindCapaFilters() {
+  const q = $('#capa-q');
+  if (q) q.oninput = () => { state.capaQ = q.value; refreshCapaTable(); };
+  const s = $('#capa-status');
+  if (s) s.onchange = () => { state.capaStatus = s.value; refreshCapaTable(); };
+  const d = $('#capa-div');
+  if (d) d.onchange = () => { state.capaDiv = d.value; refreshCapaTable(); };
+}
+
+function getOrCreateCapa(finding) {
+  let c = CAPAS.find(x => x.findingId === finding.id);
+  if (c) return c;
+  const h = HUBS.find(x => x.c === finding.hub);
+  c = {
+    id: 'CAPA-2611-' + finding.hub + '-' + (finding.code || 'X'),
+    findingId: finding.id, hub: finding.hub, hubName: h ? h.n : finding.hub,
+    code: finding.code || '—', title: finding.q, division: finding.div,
+    pic: picFor(finding.div, h || {}), status: 'open', due: '12 Dec 2026', created: '29 Nov 2026',
+    rootCause: '', corrective: '', evidence: 0, overdue: false, resolvedAt: null, closedAt: null
+  };
+  CAPAS.push(c);
+  return c;
+}
+
+function statusHint(c, canEdit) {
+  if (c.status === 'open') {
+    return '<div class="status-hint open">' + icon('clock') + '<span>' + (canEdit
+      ? 'Lengkapi <b>root cause</b>, <b>corrective action</b>, dan minimal satu evidence. Setelah dikirim, status berubah menjadi <b>Resolved</b> dan menunggu verifikasi auditor.'
+      : 'PIC belum mengirim CAPA ini. Auditor dapat mengingatkan PIC lewat email atau WhatsApp.') + '</span></div>';
+  }
+  if (c.status === 'resolved') {
+    return '<div class="status-hint resolved">' + icon('shield') + '<span>CAPA sudah dikirim PIC dan sedang <b>menunggu verifikasi auditor</b>. Auditor dapat menutup atau mengembalikannya dengan catatan.</span></div>';
+  }
+  return '<div class="status-hint closed">' + icon('check') + '<span>CAPA sudah <b>ditutup</b> oleh auditor. Riwayat perubahan tetap tersimpan dan tidak dapat diedit PIC.</span></div>';
+}
+
+function evidenceItems(c) {
+  if (!c.evidence) return [];
+  const n = Math.min(4, Math.max(2, c.evidence));
+  return Array.from({ length: n }, (_, i) => ({
+    cap: (c.code || 'CAPA') + '-' + String(i + 1).padStart(2, '0') + '.jpg',
+    sub: 'Diunggah ' + (c.resolvedAt || '29 Nov 2026') + ' · ' + (i ? '640 KB' : '1.2 MB'),
+    annot: i === 0, kind: 'capa'
+  }));
+}
+
+function timelineHTML(c) {
+  const items = [
+    { done: true, title: 'CAPA dibuat otomatis', desc: '29 Nov 2026 · dari finding Non-Comply' },
+    { done: !!c.resolvedAt, title: 'Dikirim oleh PIC', desc: c.resolvedAt ? c.resolvedAt + ' · ' + c.pic : 'Menunggu ' + c.pic },
+    { done: !!c.closedAt, green: true, title: 'Diverifikasi auditor', desc: c.closedAt ? c.closedAt + ' · CAPA ditutup' : c.status === 'resolved' ? 'Menunggu verifikasi' : 'Belum diverifikasi' }
+  ];
+  return '<div class="timeline">' + items.map(it =>
+    '<div class="tl-item ' + (it.done ? 'done' : '') + (it.green ? ' green' : '') + '">' +
+      '<span class="tl-dot"></span><div class="tl-body"><b>' + esc(it.title) + '</b><span>' + esc(it.desc) + '</span></div>' +
+    '</div>').join('') + '</div>';
+}
+
+function capaDetailHTML(id) {
+  const c = getCapa(id);
+  if (!c) return '<div class="empty">' + icon('shield') + '<b>CAPA tidak ditemukan</b><span>Kembali ke daftar CAPA.</span></div>';
+  const f = getFinding(c.findingId);
+  const h = HUBS.find(x => x.c === c.hub);
+  const canEdit = state.role === 'pic' && c.pic === ROLE_META.pic.name && c.status === 'open';
+  const isAuditor = state.role === 'auditor' || state.role === 'admin';
+  const overdue = c.status === 'open' && c.overdue;
+  const iconTone = c.status === 'closed' ? 'closed' : c.status === 'resolved' ? 'resolved' : '';
+  const items = evidenceItems(c);
+  const resultChip = f ? chipResult(f.result) : '<span class="chip red"><i></i>Non-Comply</span>';
+  const note = f && f.note ? f.note : 'Temuan Non-Comply dari checklist bulanan hub. Detail lengkap mengikuti sheet Template Monthly.';
+  const actions = [];
+  if (canEdit) {
+    actions.push('<button class="btn" data-action="save-draft">Simpan draft</button>');
+    actions.push('<button class="btn ghost" data-action="fill-example">Isi contoh</button>');
+    actions.push('<button class="btn primary" data-action="submit-capa">' + icon('check') + ' Kirim CAPA</button>');
+  } else if (isAuditor && c.status === 'resolved') {
+    actions.push('<button class="btn" data-action="reopen-capa">Reopen</button>');
+    actions.push('<button class="btn green" data-action="close-capa">' + icon('check') + ' Close CAPA</button>');
+  } else if (isAuditor && c.status === 'closed') {
+    actions.push('<button class="btn red" data-action="reopen-capa">' + icon('refresh') + ' Reopen CAPA</button>');
+  } else if (isAuditor) {
+    actions.push('<button class="btn" data-action="remind-pic">' + icon('bell') + ' Ingatkan PIC</button>');
+  }
+
+  const formDisabled = canEdit ? '' : ' disabled';
+  return '' +
+    '<button class="back" data-action="back-capa">' + icon('arrowLeft') + ' Kembali ke daftar CAPA</button>' +
+    '<div class="card capa-hero">' +
+      '<div class="capa-title"><div class="capa-icon ' + iconTone + '">' + icon(c.status === 'closed' ? 'check' : c.status === 'resolved' ? 'shield' : 'alert') + '</div>' +
+        '<div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><h1>' + esc(c.id) + '</h1>' + chipCapa(c.status, overdue) + '</div>' +
+          '<p style="max-width:78ch;margin-top:4px">' + esc(c.title) + '</p>' +
+          '<div class="hub-meta" style="margin-top:7px"><span class="mono">' + esc(c.hub) + '</span><i class="dotsep"></i><span>' + esc(c.hubName) + '</span><i class="dotsep"></i><span>' + esc(c.division) + '</span><i class="dotsep"></i><span>Due ' + esc(c.due) + '</span></div>' +
+        '</div></div>' +
+      '<div style="text-align:right;flex:0 0 auto"><div class="section-label" style="margin:0 0 4px">PIC</div><div style="display:flex;align-items:center;gap:7px;justify-content:flex-end">' + initialsAvatar(c.pic, 'sm') + '<b style="font-size:11.5px;color:#0B1220">' + esc(c.pic) + '</b></div></div>' +
+    '</div>' +
+    '<div class="form-grid" style="margin-top:12px">' +
+      '<div>' +
+        '<div class="card"><div class="card-head"><div><h3>Tindak lanjut PIC</h3><p>Root cause, corrective action, dan evidence perbaikan</p></div><span class="chip gray">' + esc(c.division) + '</span></div>' +
+          '<div class="card-body">' + statusHint(c, canEdit) +
+            '<div class="field"><label>Root cause <span class="req">*</span></label><textarea id="capa-root" placeholder="Jelaskan akar masalahnya, bukan gejalanya…"' + formDisabled + '>' + esc(c.rootCause) + '</textarea><div class="hint">Contoh: briefing SOP tidak mencakup shift 2, sehingga urutan kerja berbeda.</div></div>' +
+            '<div class="field"><label>Corrective action <span class="req">*</span></label><textarea id="capa-corrective" placeholder="Tindakan perbaikan yang spesifik dan bisa diverifikasi…"' + formDisabled + '>' + esc(c.corrective) + '</textarea><div class="hint">Sebutkan apa yang dilakukan, siapa penanggung jawab, dan kapan selesai.</div></div>' +
+            '<div class="field" style="margin-bottom:4px"><label>Evidence perbaikan</label>' +
+              (items.length ? '<div class="evidence-grid two" style="margin-bottom:8px">' + evidenceGridHTML(items, 2, { title: c.title, sub: c.id + ' · ' + c.hub }) + '</div>' : '') +
+              (canEdit
+                ? '<button type="button" class="upload" data-action="upload-capa" style="width:100%;cursor:pointer">' + icon('upload') + '<b>Upload foto / video</b><span>JPG, PNG, MP4 · maks 25 MB per file</span></button>'
+                : (items.length ? '' : '<div class="readonly-banner">' + icon('lock') + ' Belum ada evidence yang diunggah.</div>')) +
+            '</div>' +
+            (actions.length ? '<div class="form-actions">' + actions.join('') + '</div>' : '') +
+          '</div></div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="card"><div class="card-head"><div><h3>Konteks temuan</h3><p>Read-only dari Template Monthly</p></div>' + resultChip + '</div>' +
+          '<div class="card-body">' +
+            '<div class="meta-grid" style="margin-top:0">' +
+              '<div class="meta-item"><span>Kode klausul</span><b class="mono">' + esc(c.code || '—') + '</b></div>' +
+              '<div class="meta-item"><span>Risk level</span><b>' + esc(f ? f.risk : 'High') + '</b></div>' +
+              '<div class="meta-item"><span>PIC checked</span><b>' + esc(f ? f.pic : '—') + '</b></div>' +
+              '<div class="meta-item"><span>Sampling</span><b>' + esc(f ? f.sampling : '—') + '</b></div>' +
+              '<div class="meta-item"><span>Main process</span><b>' + esc(f ? f.proc : '—') + '</b></div>' +
+              '<div class="meta-item"><span>Sumber</span><b>Template Monthly · ' + esc(c.hub) + '</b></div>' +
+            '</div>' +
+            '<div class="section-label">Deskripsi temuan</div><div class="note-box">' + esc(note) + '</div>' +
+            '<div style="display:flex;gap:7px;margin-top:12px"><button class="btn sm" data-action="open-hub" data-id="' + esc(c.hub) + '">' + icon('external') + ' Buka hub</button>' +
+            (h ? '<button class="btn sm" data-action="doc">' + icon('file') + ' Sheet hub</button>' : '') + '</div>' +
+          '</div></div>' +
+        '<div class="card" style="margin-top:12px"><div class="card-head"><div><h3>Riwayat</h3><p>Aktivitas CAPA</p></div></div><div class="card-body">' + timelineHTML(c) + '</div></div>' +
+      '</div>' +
+    '</div>';
+}
+
+function saveCapaDraft(silent) {
+  const c = getCapa(state.capa);
+  if (!c) return false;
+  const root = $('#capa-root');
+  const corr = $('#capa-corrective');
+  if (root) c.rootCause = root.value.trim();
+  if (corr) c.corrective = corr.value.trim();
+  if (!silent) toast('Draft CAPA tersimpan di prototype ini.', 'success');
+  return true;
+}
+
+function submitCapa() {
+  const c = getCapa(state.capa);
+  if (!c) return;
+  const root = $('#capa-root');
+  const corr = $('#capa-corrective');
+  const rootVal = root ? root.value.trim() : c.rootCause;
+  const corrVal = corr ? corr.value.trim() : c.corrective;
+  if (!rootVal || !corrVal) {
+    toast('Root cause dan corrective action wajib diisi sebelum dikirim.', 'warn');
+    return;
+  }
+  c.rootCause = rootVal;
+  c.corrective = corrVal;
+  c.status = 'resolved';
+  c.resolvedAt = '02 Dec 2026';
+  c.evidence = Math.max(c.evidence || 0, 2);
+  c.overdue = false;
+  render();
+  toast('CAPA terkirim. Status: Resolved — menunggu verifikasi auditor.', 'success');
+}
+
+function closeCapa() {
+  const c = getCapa(state.capa);
+  if (!c) return;
+  c.status = 'closed';
+  c.closedAt = '02 Dec 2026';
+  c.overdue = false;
+  render();
+  toast('CAPA ditutup. Aksi tercatat di riwayat.', 'success');
+}
+
+function reopenCapa() {
+  const c = getCapa(state.capa);
+  if (!c) return;
+  c.status = 'open';
+  c.closedAt = null;
+  c.resolvedAt = null;
+  c.overdue = false;
+  c.due = '12 Dec 2026';
+  render();
+  toast('CAPA dikembalikan ke PIC untuk diperbaiki.', 'warn');
+}
+
+function fillExample() {
+  const root = $('#capa-root');
+  const corr = $('#capa-corrective');
+  if (root && !root.value.trim()) root.value = RC_TEXT;
+  if (corr && !corr.value.trim()) corr.value = CA_TEXT;
+  toast('Contoh root cause & corrective action diisi. Silakan kirim CAPA.', 'success');
+}
+
+/* ---------------- finding drawer ---------------- */
+function drawerEvidence(f) {
+  if (!f || !f.isNC) return '<div class="readonly-banner">' + icon('camera') + ' ' + (f && f.result === 'Belum diisi' ? 'Belum ada evidence karena baris ini belum diisi TL.' : 'Tidak ada evidence karena finding ini tidak memerlukan CAPA.') + '</div>';
+  const items = [1, 2, 3].slice(0, 2 + (f.id.length % 2)).map((n, i) => ({
+    cap: (f.code || 'EVID') + '-' + String(n).padStart(2, '0') + '.jpg',
+    sub: 'Folder findings hub · ' + (i ? '780 KB' : '1.4 MB'),
+    annot: i === 0, kind: 'finding'
+  }));
+  return evidenceGridHTML(items, 2, { title: f.q, sub: f.hub + ' · ' + (f.code || 'Tanpa kode') });
+}
+
+function openFinding(id) {
+  const f = getFinding(id);
+  if (!f) return;
+  const h = HUBS.find(x => x.c === f.hub) || { c: f.hub, n: f.hub };
+  let capa = f.isNC ? CAPAS.find(x => x.findingId === f.id) : null;
+  if (f.isNC && !capa) capa = getOrCreateCapa(f);
+  const meta = [
+    ['Kode klausul', f.code || '—'], ['Divisi', f.div], ['Risk level', f.risk || '—'],
+    ['PIC checked', f.pic || '—'], ['Sampling', f.sampling || '—'], ['Main process', f.proc || '—']
+  ];
+  const body = '' +
+    '<div class="drawer-head"><div style="min-width:0">' +
+      '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' + chipResult(f.result) + '<span class="mono small" style="color:#8B97AA">' + esc(h.c) + ' · ' + esc(f.code || '—') + '</span></div>' +
+      '<h2>' + esc(f.q) + '</h2>' +
+    '</div><button class="drawer-close" data-action="close-drawer">' + icon('close') + '</button></div>' +
+    '<div class="drawer-body">' +
+      '<div class="meta-grid" style="margin-top:0">' + meta.map(m => '<div class="meta-item"><span>' + esc(m[0]) + '</span><b>' + esc(m[1]) + '</b></div>').join('') + '</div>' +
+      (f.note ? '<div class="section-label">Deskripsi temuan</div><div class="note-box">' + esc(f.note) + '</div>' : '') +
+      '<div class="section-label">Evidence dari lapangan</div>' + drawerEvidence(f) +
+      '<div class="section-label">Tindak lanjut</div>' +
+      (capa
+        ? '<div class="capa-box"><div class="capa-box-top"><b>' + esc(capa.id) + '</b>' + chipCapa(capa.status, capa.overdue) + '</div>' +
+          '<p>PIC <b style="color:#0B1220">' + esc(capa.pic) + '</b> · due ' + esc(capa.due) + ' · ' + esc(capa.division) + '</p>' +
+          '<div style="display:flex;gap:7px;margin-top:9px"><button class="btn sm primary" data-action="open-capa" data-id="' + esc(capa.id) + '">Lihat CAPA ' + icon('arrowRight') + '</button>' +
+          '<button class="btn sm" data-action="open-hub" data-id="' + esc(h.c) + '">Buka hub</button></div></div>'
+        : '<div class="readonly-banner">' + icon(f.result === 'Belum diisi' ? 'clock' : 'check') + ' ' + (f.result === 'Belum diisi' ? 'Baris ini belum diisi TL. Hasil audit akan muncul setelah sheet disinkronkan.' : f.result === 'Tidak Ada Kegiatan' ? 'Tidak ada kegiatan pada periode audit ini, sehingga tidak perlu CAPA.' : 'Finding ini Comply dan tidak memerlukan CAPA.') + '</div>') +
+      '<div class="small muted" style="margin-top:16px;display:flex;align-items:center;gap:6px">' + icon('lock') + ' Sumber: Template Monthly ' + esc(state.month) + ' · akses evidence mengikuti peran.</div>' +
+    '</div>';
+  $('#drawer-content').innerHTML = body;
+  $('#drawer').classList.add('open');
+  $('#drawer-overlay').classList.add('open');
+  $('#drawer').setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  const badge = $('#capa-badge');
+  if (badge) badge.textContent = state.role === 'pic' ? CAPAS.filter(x => x.pic === ROLE_META.pic.name && x.status !== 'closed').length : capaCounts().open;
+}
+
+function closeDrawer() {
+  $('#drawer').classList.remove('open');
+  $('#drawer-overlay').classList.remove('open');
+  $('#drawer').setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+}
+
+let toastTimer = null;
+function toast(message, kind) {
+  const el = $('#toast');
+  if (!el) return;
+  el.textContent = message;
+  el.className = 'toast show' + (kind ? ' ' + kind : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = 'toast'; }, 3800);
+}
+
+</script>
+<script>
+/* Event wiring for the static prototype */
+document.addEventListener('click', function (e) {
+  const actionEl = e.target.closest('[data-action]');
+  if (actionEl && !actionEl.disabled) {
+    const action = actionEl.dataset.action;
+    const id = actionEl.dataset.id;
+    if (action === 'go-audit') {
+      state.view = 'audit'; state.hub = null; state.capa = null;
+      render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+    }
+    if (action === 'go-capa') {
+      state.view = 'capa'; state.capa = null;
+      render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+    }
+    if (action === 'back-audit') { state.hub = null; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (action === 'back-capa') { state.capa = null; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (action === 'open-hub') {
+      state.view = 'audit'; state.hub = id; state.hubTab = 'findings'; state.capa = null;
+      closeDrawer(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+    }
+    if (action === 'open-capa') {
+      state.view = 'capa'; state.capa = id; state.hub = null;
+      closeDrawer(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+    }
+    if (action === 'close-drawer') { closeDrawer(); return; }
+    if (action === 'preview-evidence') { openEvidencePreview(actionEl); return; }
+    if (action === 'close-lightbox') { closeLightbox(); return; }
+    if (action === 'lb-prev') { moveLightbox(-1); return; }
+    if (action === 'lb-next') { moveLightbox(1); return; }
+    if (action === 'lb-go') { setLightboxIndex(Number(actionEl.dataset.index) || 0); return; }
+    if (action === 'lb-drive') { toast('Di aplikasi asli tombol ini membuka file asli di Google Drive dengan izin user.'); return; }
+    if (action === 'lb-download') { toast('Download mengikuti izin file di Drive. Prototype ini tidak mengunduh file.'); return; }
+    if (action === 'save-draft') { saveCapaDraft(); return; }
+    if (action === 'submit-capa') { submitCapa(); return; }
+    if (action === 'close-capa') { closeCapa(); return; }
+    if (action === 'reopen-capa') { reopenCapa(); return; }
+    if (action === 'fill-example') { fillExample(); return; }
+    if (action === 'upload-capa') { toast('Di aplikasi asli file diunggah ke storage privat. Prototype ini tidak menyimpan file.', 'success'); return; }
+    if (action === 'remind-pic') { toast('Pengingat dikirim ke PIC melalui email (simulasi).', 'success'); return; }
+    if (action === 'sync') {
+      toast('Menarik data terbaru dari Google Sheets…');
+      setTimeout(() => toast('Sinkronisasi selesai · 63 hub · 2 menit lalu', 'success'), 1100);
+      return;
+    }
+    if (action === 'looker') { toast('Looker Studio di-embed penuh di aplikasi asli. Prototype ini menampilkan ringkasan sebagai pengganti iframe.'); return; }
+    if (action === 'export') { toast('Export CSV / PDF tersedia di fase 2. Prototype ini belum mengunduh file.'); return; }
+    if (action === 'doc') { toast('Link Google Sheet dan folder Drive dibuka di tab baru pada aplikasi asli.'); return; }
+    if (action === 'menu') { $('.sidebar').classList.toggle('open'); return; }
+  }
+
+  const nav = e.target.closest('[data-nav]');
+  if (nav) {
+    e.preventDefault();
+    state.view = nav.dataset.nav;
+    state.hub = null; state.capa = null; state.finding = null;
+    $('.sidebar').classList.remove('open');
+    render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  const hub = e.target.closest('[data-hub]');
+  if (hub) {
+    state.view = 'audit'; state.hub = hub.dataset.hub; state.hubTab = 'findings'; state.capa = null;
+    render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+  }
+
+  const capa = e.target.closest('[data-capa]');
+  if (capa) {
+    state.view = 'capa'; state.capa = capa.dataset.capa; state.hub = null;
+    render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+  }
+
+  const finding = e.target.closest('[data-finding]');
+  if (finding) { openFinding(finding.dataset.finding); return; }
+
+  const tab = e.target.closest('[data-hub-tab]');
+  if (tab) { state.hubTab = tab.dataset.hubTab; render(); return; }
+
+  const page = e.target.closest('[data-page]');
+  if (page && !page.disabled) {
+    state.page = Number(page.dataset.page) || 1;
+    refreshHubTable();
+    return;
+  }
+});
+
+document.addEventListener('change', function (e) {
+  if (e.target.id === 'role-select') {
+    state.role = e.target.value;
+    state.capa = null;
+    state.hub = null;
+    state.q = ''; state.region = 'all'; state.status = 'all';
+    state.capaQ = ''; state.capaStatus = 'all'; state.capaDiv = 'all';
+    state.page = 1;
+    if (state.role === 'pic') state.view = 'capa';
+    if (state.role === 'viewer' && state.view === 'capa') state.view = 'audit';
+    render();
+    toast('Tampilan sebagai ' + ROLE_META[state.role].role + '.');
+    return;
+  }
+  if (e.target.id === 'month-select') {
+    if (e.target.value !== 'November 2026') {
+      e.target.value = 'November 2026';
+      toast('Prototype ini berisi data November 2026. Bulan lain tersedia di aplikasi asli.');
+    }
+    return;
+  }
+});
+
+document.addEventListener('keydown', function (e) {
+  const lightbox = $('#lightbox');
+  const lightboxOpen = lightbox && lightbox.classList.contains('open');
+  if (e.key === 'Escape') {
+    if (lightboxOpen) closeLightbox(); else closeDrawer();
+    return;
+  }
+  if (lightboxOpen) {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); moveLightbox(-1); return; }
+    if (e.key === 'ArrowRight') { e.preventDefault(); moveLightbox(1); return; }
+  }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('evidence')) {
+    e.preventDefault();
+    openEvidencePreview(e.target);
+  }
+});
+
+const drawerOverlay = document.getElementById('drawer-overlay');
+if (drawerOverlay) drawerOverlay.addEventListener('click', closeDrawer);
+
+const lightboxOverlay = document.getElementById('lightbox');
+if (lightboxOverlay) lightboxOverlay.addEventListener('click', function (e) {
+  if (e.target === lightboxOverlay) closeLightbox();
+});
+
+render();
+
+</script>
+</body>
+</html>
